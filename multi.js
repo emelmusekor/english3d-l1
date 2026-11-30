@@ -962,8 +962,15 @@
     var body = { action: 'presence', code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: status };
     fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
       .then(function (r) { return r.json(); })
-      .then(function (res) { heal.busy = false; if (res && res.ok && Array.isArray(res.others)) { heal.others = res.others.filter(function (o) { return o && o.age <= 90; }); healCheck(); } })
+      .then(function (res) { heal.busy = false; if (res && res.ok) takeName(body, res.fixed); if (res && res.ok && Array.isArray(res.others)) { heal.others = res.others.filter(function (o) { return o && o.age <= 90; }); healCheck(); } })
       .catch(function () { heal.busy = false; });
+  }
+  // 선생님이 이름을 바꿨으면 내 이름도 바꿔요 (친구 화면에는 pushState 가 1초 안에 알려요)
+  function takeName(body, name) {
+    name = typeof name === 'string' ? clean(name, 12) : '';
+    if (!name || !me || me.code !== body.code || me.num !== body.num) return;
+    me.nick = name;
+    try { if (!devMp && window.NET && window.NET.fixName) window.NET.fixName(body.code, body.num, name); } catch (e) {}
   }
   function healCheck() {
     if (!me || !G.started || connecting) return;

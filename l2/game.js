@@ -439,7 +439,7 @@ function initUI2() {
     if (new URLSearchParams(location.search).has('cast')) AVATARS.forEach((k, i) => { const g = makePerson({ name: k }); g.position.set(P.x + i * 1.0 - 2.5, 0, P.z - 3.2); scene.add(g); extraPeople.push({ g, flags: { look: [P.x, P.z], wave: i === 3, talk: i === 1 } }); });
   } catch (e) {}
   try {
-    const sub = document.querySelector('#title .sub'); if (sub) { const v = document.createElement('span'); v.className = 'ver'; v.textContent = 'v3.5'; sub.appendChild(v); }
+    const sub = document.querySelector('#title .sub'); if (sub) { const v = document.createElement('span'); v.className = 'ver'; v.textContent = 'v3.6'; sub.appendChild(v); }
     const bs = document.querySelector('#btnStart');
     if (bs) {
       const w = document.createElement('div'); w.className = 'avatarPick';
@@ -3311,27 +3311,63 @@ function miniDraw() {
     else { c.fillStyle = 'rgba(247,220,149,.75)'; c.beginPath(); c.arc(x, z, 2 * u, 0, 7); c.fill(); }
   }
 }
-$('#btnStart').onclick = () => begin(true);
-$('#btnContinue').onclick = () => begin(false);
-// 다시 온 학생: '이어하기'가 첫 번째 큰 단추, '처음부터'는 아래쪽 작은 글 단추이고 두 번 눌러야 시작해요 (잘못 눌러 진행을 잃지 않게)
-const RESTART_T = '↺ 처음부터 다시 하기';
-if (S.stage > 0) {
-  const bc = $('#btnContinue'), bs = $('#btnStart'), last = STAGES.length - 1;
-  bc.style.display = 'inline-block';
-  bc.textContent = S.stage >= last ? '🎉 이어서 자유롭게 놀기' : `이어하기 · ${STAGES[Math.min(S.stage, last)].title}`;
-  bs.textContent = RESTART_T; bs.classList.add('restart');
-  bs.onclick = () => {
-    if (bs.classList.contains('arm')) { clearTimeout(bs._t); bs.classList.remove('arm'); begin(true); return; }
-    bs.classList.add('arm'); bs.textContent = '정말 처음부터 할까요? 한 번 더 누르면 시작해요 (별·카드는 그대로)';
-    clearTimeout(bs._t); bs._t = setTimeout(() => { bs.classList.remove('arm'); bs.textContent = RESTART_T; }, 4000);
-  };
+// 시작 화면: 시작하기 → 레슨 고르기(언제나 먼저) → 그 레슨의 현재 진도부터. '처음부터'는 카드 아래 작은 단추를 두 번 눌러요
+const PICK_LESSONS = ["I'm in the Sixth Grade", 'What Would You Like to Have?', 'I Have a Runny Nose', 'When Is the Field Trip?', 'How About Turning Off the Water?', 'Do You Know Anything About Yakgwa?',
+  'How Often Do You Exercise?', 'Why Are You Happy?', "I'm Going to Walk the Dog", "I'm Taller Than You", 'How Can I Get to the Library?', 'What Do You Think?', '롯데월드 안전교육'];
+const PICK = { el: null, t: 0, going: false };
+const pickNo = parseInt(String(L.id || 'L1').replace(/\D/g, ''), 10) || 1;
+const pickUrl = (n, re) => (pickNo === 1 ? '' : '../') + (n === 1 ? '' : n === 13 ? 'lotteworld/' : 'l' + n + '/') + 'index.html?go=1' + (re ? '&restart=1' : '');
+const pickSave = (n) => { try { const v = JSON.parse(localStorage.getItem('english3d_l' + n + '_v1')); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } };
+function pickGo(n, re) {
+  if (started || PICK.going) return;
+  // 지금 단원이고 불러온 진도도 같으면 바로 시작, 아니면 그 단원 쪽으로 가서 시작해요
+  if (n === pickNo && (pickSave(n).stage | 0) === (S.stage | 0)) { begin(!!re); return; }
+  PICK.going = true; location.href = pickUrl(n, re);
 }
-// 시작 화면에서 Enter = 이어하기 (처음이면 시작하기)
+function pickDraw() {
+  const grid = PICK.el.querySelector('.lcGrid'); grid.textContent = '';
+  let wait = false; try { wait = !!(window.NET && NET.syncing && NET.syncing()) && performance.now() - PICK.t < 6000; } catch (e) {}
+  if (wait) { const w = document.createElement('div'); w.className = 'lcWait'; w.textContent = '☁️ 내 진도를 불러오는 중…'; grid.appendChild(w); setTimeout(() => { if (!started && $('#title').classList.contains('picking')) pickDraw(); }, 250); return; }
+  PICK_LESSONS.forEach((title, k) => {
+    const n = k + 1, v = pickSave(n), st = Math.max(0, Math.min(6, v.stage | 0)), stars = Math.max(0, v.stars | 0), done = st >= 6, ing = !done && (st > 0 || stars > 0);
+    const card = document.createElement('div'); card.className = 'lc' + (done ? ' done' : ing ? ' ing' : '');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'lcGo'; go.dataset.n = n;
+    go.innerHTML = `<b>${n === 13 ? '🎢 LotteWorld' : 'Lesson ' + n}</b><span class="lcT">${title}</span><span class="lcBar"><i style="width:${st / 6 * 100}%"></i></span>` +
+      `<span class="lcP">${done ? '✅ 완료' : ing ? '현재 진도: 미션 ' + (st + 1) + ' / 6' : '아직 안 했어요'}${stars ? ' · ⭐ ' + stars : ''}</span>`;
+    go.onclick = () => pickGo(n, false); card.appendChild(go);
+    if (st > 0) {
+      const re = document.createElement('button'); re.type = 'button'; re.className = 'lcRe'; re.textContent = '↺ 처음부터';
+      re.onclick = () => {
+        if (re.classList.contains('arm')) { clearTimeout(re._t); pickGo(n, true); return; }
+        re.classList.add('arm'); re.textContent = '한 번 더 누르면 처음부터';
+        re._t = setTimeout(() => { re.classList.remove('arm'); re.textContent = '↺ 처음부터'; }, 4000);
+      };
+      card.appendChild(re);
+    }
+    grid.appendChild(card);
+  });
+}
+function pickOpen() {
+  if (started) return;
+  if (!PICK.el) {
+    PICK.el = document.createElement('div'); PICK.el.id = 'pickPanel';
+    PICK.el.innerHTML = '<h2>어떤 레슨을 할까요?</h2><div class="lcGrid"></div><button type="button" class="lcBack">← 뒤로</button>';
+    PICK.el.querySelector('.lcBack').onclick = () => $('#title').classList.remove('picking');
+    $('#title .panel').appendChild(PICK.el);
+  }
+  PICK.t = performance.now(); $('#title').classList.add('picking'); $('#title').scrollTop = 0; pickDraw();
+}
+$('#btnStart').onclick = pickOpen;
+// 시작 화면에서 Enter = 시작하기(레슨 고르기)
 addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || started || !$('#title').classList.contains('show')) return;
+  if (e.key !== 'Enter' || started || !$('#title').classList.contains('show') || $('#title').classList.contains('picking')) return;
   const tg = e.target; if (tg && /^(BUTTON|A|INPUT|SELECT|TEXTAREA)$/.test(tg.tagName)) return; // 단추에 초점이 있으면 그 단추가 눌려요
-  e.preventDefault(); const bc = $('#btnContinue'); (bc.style.display !== 'none' && S.stage > 0 ? bc : $('#btnStart')).click();
+  e.preventDefault(); pickOpen();
 });
+// 레슨을 고르는 동안 서버 진도를 받아 새로 고치면, 다시 레슨 고르기를 보여 줘요
+addEventListener('pagehide', () => { try { if (window.__e3dReloading && $('#title').classList.contains('picking')) sessionStorage.setItem('english3d_pick', '1'); } catch (e) {} });
+addEventListener('pageshow', (e) => { if (e.persisted) PICK.going = false; });
+try { if (sessionStorage.getItem('english3d_pick')) { sessionStorage.removeItem('english3d_pick'); setTimeout(() => { if (!started) pickOpen(); }, 0); } } catch (e) {}
 $('#rateBtn').textContent = S.rate < 0.9 ? '🐢 천천히' : '🔊 보통';
 resetWorld();
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {});
@@ -3344,6 +3380,10 @@ else if (qs.has('skip')) { // 선생님 코드로 미션을 건너뛰었어요: 
   begin(false);
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   setTimeout(() => { try { toast('⏭ 미션을 건너뛰었어요. 여기서부터 이어서 해요!', 3200); } catch (e) {} }, 600);
+}
+else if (qs.has('go')) { // 레슨 고르기에서 왔어요: 시작 화면 없이 바로 시작해요
+  begin(qs.has('restart'));
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
 }
 else if (qs.has('portal')) { // 포탈을 타고 왔어요: 시작 화면 없이 바로 이어서 해요
   begin(false);

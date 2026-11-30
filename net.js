@@ -120,6 +120,7 @@
         if (res.ok) {
           failCount = 0; nextTry = 0;
           removeItems(b.items);
+          fixName(b.body.code, b.body.num, res.fixed);
           if (queue.length) setTimeout(function () { flush(true); }, 300);
           return;
         }
@@ -190,6 +191,13 @@
     lastState = '';
   }
 
+  // 선생님이 현황 화면에서 바꾼 이름(fixed)을 받으면 이 컴퓨터의 이름도 바꿔요
+  function fixName(code, num, name) {
+    name = cleanText(name, 12);
+    if (!name || !profile || profile.code !== code || profile.num !== num || profile.nick === name) return;
+    profile.nick = name; lsSet(PROFILE_KEY, profile); render();
+  }
+
   function join(code, num, nick, cb) {
     post({ action: 'join', code: code, num: num, nick: nick, lesson: lesson }).then(function (res) {
       try { cb(res); } catch (e) {}
@@ -200,6 +208,7 @@
   // 들어오면 서버가 '표(tok)'를 줘요. 그 표로 진행 상황을 서버에 올리고, 다른 컴퓨터에서 들어오면 내려받아요.
   // 서버에는 언제나 "더 많이 한 쪽"을 남겨요(뒤로 가지 않아요). 이 컴퓨터의 기록이 누구 것인지(OWNER_KEY)도 적어 둬요.
   var OWNER_KEY = 'english3d_owner';
+  var syncing = false;    // 시작할 때 서버 진도를 불러오는 중 (레슨 고르기가 기다려요)
   var SAVE_MS = 90000;
   var remote = null;      // 마지막으로 알고 있는 서버 저장
   var lastPushed = '';
@@ -513,6 +522,7 @@
   function relogin(p) {
     try {
       post({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }).then(function (res) {
+        syncing = false;
         if (profile !== p || !res.ok || typeof res.token !== 'string' || !res.token) return;
         p.tok = res.token; lsSet(PROFILE_KEY, p);
         var owner = lsRaw(OWNER_KEY), me = p.code + '|' + p.num;
@@ -551,6 +561,7 @@
         var p = profile;
         join(p.code, p.num, p.nick, function (res) {
           if (res.ok) {
+            fixName(p.code, p.num, res.fixed);
             if (res.name && profile === p) { p.name = cleanText(res.name, 20); lsSet(PROFILE_KEY, p); render(); }
             if (note && note.indexOf('☁️') !== 0 && note !== NOTE_REAUTH) { note = ''; render(); }
           } else if (res.error === 'noclass' && profile === p) {
@@ -560,9 +571,11 @@
           }
         });
       }
+      if (profile) syncing = true;
       if (profile && profile.tok) {
         var p2 = profile;
         post({ action: 'load', code: p2.code, num: p2.num, token: p2.tok }).then(function (res) {
+          if (res.error !== 'auth' || profile !== p2) syncing = false;
           if (profile !== p2) return;
           if (res.ok) {
             var owner = lsRaw(OWNER_KEY), me = p2.code + '|' + p2.num;
@@ -585,6 +598,8 @@
     enabled: function () { return !!endpoint; },
     joined: function () { return !!(endpoint && profile); },
     profile: function () { return profile ? { code: profile.code, num: profile.num, nick: profile.nick, name: profile.name || '' } : null; },
+    fixName: fixName,
+    syncing: function () { return syncing; },
     pending: function () { return queue.length; },
     saving: function () { return !!(endpoint && profile && profile.tok); },
     saveNow: function () { pushSave(true); }

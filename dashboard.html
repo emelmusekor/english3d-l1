@@ -8,7 +8,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
+  .wrap{max-width:1320px}
   .d-hide{display:none!important}
+  .d-edit{background:none;border:0;padding:2px 6px;font-size:15px;cursor:pointer;border-radius:8px}
+  .d-edit:hover{background:#eef2f6}
+  table.d-tbl td.nm{white-space:normal;min-width:110px}
+  @media(max-width:1240px){table.d-tbl th,table.d-tbl td{padding-left:6px;padding-right:6px;font-size:15px}.d-bar,.d-frac{display:none}table.d-tbl td.wrap{min-width:120px}}
+  @media(max-width:1080px){.wrap{padding-left:8px;padding-right:8px}.sec{padding-left:12px;padding-right:12px}table.d-tbl .c-best,table.d-tbl .c-weak{display:none}}
   .d-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
   .d-grid .sec{margin:0}
   .d-form label{display:block;font-size:15px;margin:8px 0 3px;font-family:'Gowun Dodum','Malgun Gothic',sans-serif}
@@ -45,7 +51,7 @@
   table.d-tbl th.nosort{cursor:default}
   table.d-tbl th .ar{font-size:12px;opacity:.6}
   table.d-tbl td{white-space:nowrap}
-  table.d-tbl td.wrap{white-space:normal;min-width:160px}
+  table.d-tbl td.wrap{white-space:normal;min-width:160px;max-width:none;margin:0;padding:8px 6px}
   .d-bar{display:inline-block;width:60px;height:8px;background:#e5e7eb;border-radius:4px;vertical-align:middle;margin-right:6px;overflow:hidden}
   .d-bar i{display:block;height:100%;background:var(--teal)}
   .d-low{color:#c92a2a}
@@ -111,19 +117,20 @@
       </form>
     </div>
     <div class="sec d-del-sec">
-      <h2>🗑 반 코드 지우기</h2>
+      <h2>🗑 반 완전히 삭제</h2>
+      <p class="d-sub"><b>활동 기록만 지우려면</b> 여기가 아니라, 반을 연 뒤 맨 아래 <b>🧹 활동 기록만 지우기</b>를 눌러요.</p>
       <div id="mineBox" class="d-hide">
-        <p class="d-sub">이 기기에서 만든 반이에요. <b>지우기</b>를 누르면 아래 칸에 반 코드가 들어가요.</p>
+        <p class="d-sub">이 기기에서 만든 반이에요. <b>반 삭제</b>를 누르면 아래 칸에 반 코드가 들어가요.</p>
         <div class="d-mine" id="mine"></div>
       </div>
       <form class="d-form" id="fDel" autocomplete="off">
-        <label for="dCode">지울 반 코드 (5글자)</label>
+        <label for="dCode">삭제할 반 코드 (5글자)</label>
         <input type="text" id="dCode" class="d-code-in" maxlength="5" placeholder="ABCDE" spellcheck="false">
         <label for="dPin">그 반의 PIN</label>
         <input type="password" id="dPin" maxlength="8" inputmode="numeric" placeholder="••••••">
-        <button class="d-btn danger" id="dGo" type="submit">반 지우기 (모든 기록 삭제)</button>
+        <button class="d-btn danger" id="dGo" type="submit">🗑 반 코드까지 완전히 삭제</button>
         <div class="d-msg" id="dMsg"></div>
-        <p class="d-sub">반을 지우면 학생 기록과 이어하기 저장이 모두 사라지고, 그 반 코드로는 더 참여할 수 없어요. 되돌릴 수 없어요.</p>
+        <p class="d-sub">반 코드·학생 기록·이어하기 저장이 모두 사라져요. 그 코드로는 반을 열거나 참여할 수 없고, 되돌릴 수 없어요.</p>
         <p class="d-sub">PIN을 잊었다면: 서버 구글 시트를 열고 위쪽 메뉴 <b>🎮 영어 3D 게임 → 반 지우기</b>로 지울 수 있어요(시트 주인만).</p>
       </form>
     </div>
@@ -167,15 +174,21 @@
 
     <div class="sec">
       <h2>👩‍🎓 학생별 기록</h2>
-      <p class="d-sub">표 머리를 누르면 정렬돼요. 이름을 누르면 글쓰기 카드가 보여요. 정답률은 <b>처음에 바로 맞힌 비율</b>이에요.<br><b>함께 하기</b>: 🟢 친구 n명과 연결 · 🟠 친구가 접속해 있는데 혼자 떨어짐(게임이 자동으로 다시 연결해요. 오래가면 학생 화면 왼쪽 위 우리 반 칸 → 🔄 다시 연결) · ⚠ 학교 인터넷이 연결을 막는 것 같아요 · - 지금 접속 안 함</p>
+      <p class="d-sub">표 머리를 누르면 정렬돼요. 이름을 누르면 글쓰기 카드(📝)가 보이고, ✏️를 누르면 이름을 바꿀 수 있어요. 정답률은 <b>처음에 바로 맞힌 비율</b>이에요.<br><b>함께 하기</b>: 🟢 친구 n명과 연결 · 🟠 친구가 접속해 있는데 혼자 떨어짐(게임이 자동으로 다시 연결해요. 오래가면 학생 화면 왼쪽 위 우리 반 칸 → 🔄 다시 연결) · ⚠ 학교 인터넷이 연결을 막는 것 같아요 · - 지금 접속 안 함</p>
       <div class="tblwrap"><table class="d-tbl" id="tbl"></table></div>
     </div>
 
     <div class="sec">
       <h2>🛠 반 관리</h2>
-      <p class="d-sub">반을 닫으면 새 학생이 들어오지 못하고 기록도 더 받지 않아요. 지운 기록은 되살릴 수 없어요.</p>
+      <p class="d-sub">반을 닫으면 새 학생이 들어오지 못하고 기록도 더 받지 않아요.</p>
       <button class="d-btn ghost" id="bToggle" type="button"></button>
-      <button class="d-btn danger" id="bDelete" type="button">🗑 반 지우기 (모든 기록 삭제)</button>
+      <p class="d-sub" style="margin-top:18px"><b>활동 기록만 지우기</b>: 모든 단원의 현황 기록을 비워요. 반 코드·PIN·학생의 이어하기는 그대로예요. 학생이 다시 하면 이어하던 진행이 표에 다시 나타날 수 있어요. 지운 기록은 되살릴 수 없어요.</p>
+      <button class="d-btn alt" id="bClear" type="button">🧹 활동 기록만 지우기</button>
+      <div class="d-msg" id="cMsg"></div>
+      <div class="d-del-sec" style="margin-top:22px;padding:12px 14px;border-radius:14px">
+        <p class="d-sub"><b>반 완전히 삭제</b>: 반 코드까지 없어져서 다시 열 수 없어요.</p>
+        <button class="d-btn danger" id="bDelete" type="button">🗑 반 코드까지 완전히 삭제</button>
+      </div>
     </div>
   </div>
 </div>
@@ -232,17 +245,18 @@
       var s = document.createElement('span'); s.textContent = x.name + (x.t ? ' · ' + new Date(x.t).toLocaleDateString('ko-KR') : ''); row.appendChild(s);
       var o = document.createElement('button'); o.type = 'button'; o.className = 'd-btn ghost small'; o.textContent = '열기';
       o.onclick = function () { $('oCode').value = x.code; $('oPin').focus(); $('fOpen').scrollIntoView({ behavior: 'smooth' }); };
-      var d = document.createElement('button'); d.type = 'button'; d.className = 'd-btn danger small'; d.textContent = '지우기';
-      d.onclick = function () { $('dCode').value = x.code; $('dPin').value = ''; $('dPin').focus(); msg('dMsg', x.code + ' 반의 PIN 을 넣고 「반 지우기」를 눌러요.'); };
+      var d = document.createElement('button'); d.type = 'button'; d.className = 'd-btn danger small'; d.textContent = '반 삭제';
+      d.onclick = function () { $('dCode').value = x.code; $('dPin').value = ''; $('dPin').focus(); msg('dMsg', x.code + ' 반의 PIN 을 넣고 「반 코드까지 완전히 삭제」를 눌러요.'); };
       var f = document.createElement('button'); f.type = 'button'; f.className = 'd-btn ghost small'; f.textContent = '빼기'; f.title = '반은 그대로 두고 이 기기 목록에서만 빼요';
       f.onclick = function () { mineDrop(x.code); };
       row.appendChild(o); row.appendChild(d); row.appendChild(f); box.appendChild(row);
     });
   }
   function deleteClassFlow(code, pin, msgId, done) {
-    var typed = prompt('반을 지우면 모든 학생 기록과 이어하기 저장이 사라져요. 되돌릴 수 없어요.\n정말 지우려면 반 코드 ' + code + ' 를 한 번 더 적어 주세요.');
+    var want = code + ' 삭제';
+    var typed = prompt('⚠️ 반 코드 ' + code + ' 자체가 없어져요. 이 코드로는 반을 다시 열 수 없어요.\n학생 기록과 이어하기 저장도 모두 사라지고, 되돌릴 수 없어요.\n(활동 기록만 지우려면 취소 → 반을 열고 「활동 기록만 지우기」)\n\n정말 삭제하려면  ' + want + '  라고 적어 주세요.');
     if (typed == null) return;
-    if (typed.trim().toUpperCase() !== code) { msg(msgId, '반 코드가 달라서 지우지 않았어요.'); return; }
+    if (typed.replace(/\s+/g, '').toUpperCase() !== code + '삭제') { msg(msgId, '「' + want + '」라고 적지 않아서 삭제하지 않았어요.'); return; }
     call({ action: 'deleteClass', code: code, pin: pin }).then(function (res) {
       if (!res.ok) { msg(msgId, res.msg || '지우지 못했어요.'); return; }
       mineDrop(code);
@@ -427,9 +441,9 @@
       return ((x || 0) - (y || 0)) * sortDir || a.num - b.num;
     });
     var head = '<tr>' + COLS.map(function (c) {
-      if (c[2]) return '<th class="nosort">' + c[1] + '</th>';
+      if (c[2]) return '<th class="nosort c-' + c[0] + '">' + c[1] + '</th>';
       var ar = sortKey === c[0] ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
-      return '<th data-k="' + c[0] + '">' + c[1] + '<span class="ar">' + ar + '</span></th>';
+      return '<th class="c-' + c[0] + '" data-k="' + c[0] + '">' + c[1] + '<span class="ar">' + ar + '</span></th>';
     }).join('') + '</tr>';
     if (!rows.length) {
       $('tbl').innerHTML = head + '<tr><td colspan="' + COLS.length + '" class="d-empty">아직 참여한 학생이 없어요. 학생들에게 반 코드 <b>' + esc(data.cls.code) + '</b>를 알려 주세요.</td></tr>';
@@ -445,19 +459,20 @@
       return '<span class="d-sub">⚪ 혼자 접속</span>';
     };
     $('tbl').innerHTML = head + rows.map(function (s) {
-      var acc = s.acc == null ? '-' : '<span class="d-bar"><i style="width:' + s.acc + '%"></i></span><span class="' + (s.acc < 60 ? 'd-low' : '') + '">' + s.acc + '%</span> <span class="d-sub">(' + s.correct + '/' + s.tries + ')</span>';
+      var acc = s.acc == null ? '-' : '<span class="d-bar"><i style="width:' + s.acc + '%"></i></span><span class="' + (s.acc < 60 ? 'd-low' : '') + '">' + s.acc + '%</span> <span class="d-sub d-frac">(' + s.correct + '/' + s.tries + ')</span>';
       var on = now - s.lastSeen <= ACTIVE_MS;
       var key = lesson + '|' + s.num;
       var tr = '<tr>' +
         '<td>' + s.num + '</td>' +
-        '<td><button type="button" class="d-nick" data-card="' + esc(key) + '">' + esc(s.nick) + '</button>' + (s.card ? ' ✏️' : '') + '</td>' +
+        '<td class="nm"><button type="button" class="d-nick" data-card="' + esc(key) + '">' + esc(s.nick) + '</button>' + (s.card ? ' 📝' : '') +
+        '<button type="button" class="d-edit" data-rename="' + s.num + '" data-nick="' + esc(s.nick) + '" title="이름 바꾸기" aria-label="' + s.num + '번 이름 바꾸기">✏️</button></td>' +
         '<td>' + esc(stageText(lesson, s.stage)) + '</td>' +
         '<td>⭐ ' + s.stars + '</td>' +
         '<td>' + acc + '</td>' +
-        '<td>' + s.best + '</td>' +
+        '<td class="c-best">' + s.best + '</td>' +
         '<td><span class="d-dot' + (on ? ' on' : '') + '"></span>' + esc(ago(s.lastSeen)) + '</td>' +
         '<td>' + linkCell(s.num) + '</td>' +
-        '<td class="wrap">' + (s.weak.length ? s.weak.map(function (q) { return '<span class="tag">' + esc(q) + '</span>'; }).join(' ') : '<span class="d-sub">-</span>') + '</td>' +
+        '<td class="wrap c-weak">' + (s.weak.length ? s.weak.map(function (q) { return '<span class="tag">' + esc(q) + '</span>'; }).join(' ') : '<span class="d-sub">-</span>') + '</td>' +
         '<td><button type="button" class="d-btn ghost small" data-kick="' + s.num + '" title="이 학생 기록 지우기">지우기</button>' +
         '' + '</td>' +
         '</tr>';
@@ -477,6 +492,23 @@
     if (th) { var k = th.getAttribute('data-k'); if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = (k === 'num' || k === 'nick') ? 1 : -1; } render(); return; }
     var nb = e.target.closest('[data-card]');
     if (nb) { var key = nb.getAttribute('data-card'); openCards[key] = !openCards[key]; render(); return; }
+    var rb = e.target.closest('[data-rename]');
+    if (rb) {
+      var rn = Number(rb.getAttribute('data-rename')), old = rb.getAttribute('data-nick');
+      var name = prompt(rn + '번 학생의 새 이름을 적어 주세요. (12자까지)', old);
+      if (name == null) return;
+      name = name.replace(/[<>]/g, '').trim().slice(0, 12);
+      if (!name) { msg('bMsg', '이름이 비어 있어서 바꾸지 않았어요.'); return; }
+      rb.disabled = true;
+      call({ action: 'rename', code: sess.code, pin: sess.pin, num: rn, nick: name }).then(function (res) {
+        rb.disabled = false;
+        if (!res.ok) { msg('bMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 다시 해 주세요.' : res.msg || '이름을 바꾸지 못했어요.'); return; }
+        if (data) Object.keys(data.lessons).forEach(function (L) { data.lessons[L].students.forEach(function (s) { if (s.num === rn) s.nick = res.nick; }); });
+        render();
+        msg('bMsg', rn + '번 이름을 「' + res.nick + '」(으)로 바꿨어요.', true);
+      });
+      return;
+    }
     var kb = e.target.closest('[data-kick]');
     if (kb) {
       var num = kb.getAttribute('data-kick');
@@ -505,6 +537,19 @@
     if (!to && !confirm('반을 닫을까요? 학생 기록을 더 받지 않아요.')) return;
     call({ action: 'setOpen', code: sess.code, pin: sess.pin, open: to }).then(function (res) {
       if (!res.ok) msg('bMsg', res.msg || '바꾸지 못했어요.');
+      refresh();
+    });
+  };
+  $('bClear').onclick = function () {
+    var s = sess, b = this;
+    if (!s || !data) return;
+    if (!confirm(data.cls.name + ' (' + s.code + ') 반의 모든 단원 활동 기록을 지울까요?\n\n그대로: 반 코드 · PIN · 학생 이어하기\n지움: 현황 표의 기록(별·정답률·글쓰기 등)\n\n지운 기록은 되살릴 수 없어요.')) return;
+    b.disabled = true; msg('cMsg', '지우는 중…', true);
+    call({ action: 'clearRecords', code: s.code, pin: s.pin }).then(function (res) {
+      b.disabled = false;
+      if (!res.ok) { msg('cMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 다시 눌러 주세요. (아무것도 지우지 않았어요)' : res.msg || '지우지 못했어요.'); return; }
+      openCards = {};
+      msg('cMsg', '활동 기록을 지웠어요. 반 코드 ' + s.code + ' 는 그대로 쓸 수 있어요.', true);
       refresh();
     });
   };
