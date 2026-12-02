@@ -489,8 +489,25 @@
     render();
   }
 
+  // 참여 칸이 열려 있는 동안에는 '시작하기'를 막아요 (참여 단추를 안 누르고 시작하는 실수 방지)
+  function gateStart() {
+    var sb = document.getElementById('btnStart'); if (!sb || !ui) return;
+    var lock = !!ui.editing;
+    sb.disabled = lock; sb.classList.toggle('net-locked', lock);
+    var h = document.getElementById('netStartHint');
+    if (lock && !h) {
+      h = el('div', 'net-starthint', "⚠️ 먼저 '참여' 단추를 눌러 주세요. (혼자 하려면 '닫기')");
+      h.id = 'netStartHint'; sb.parentNode.insertBefore(h, sb.nextSibling);
+    }
+    if (h) h.style.display = lock ? '' : 'none';
+  }
+  addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && ui && ui.editing && !(e.target && /^(INPUT|BUTTON|A|SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
   function render() {
     if (!ui) return;
+    gateStart();
     var on = !!profile;
     ui.openBtn.style.display = !on && !ui.editing ? '' : 'none';
     ui.form.style.display = ui.editing ? '' : 'none';
