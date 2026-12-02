@@ -2067,6 +2067,7 @@ function ask(who, en, ko, choices, o = {}) {
     ui.next.style.display = 'none';
     let first = true, wrongs = 0;
     const right = o.right !== undefined ? o.right : choices[0];
+    const rq = choices.length >= 2 ? qRec(qMake(who, en, ko, choices, right, o)) : null;
     const order = o.noShuffle ? choices : shuffle(choices);
     const btns = order.map((c, i) => {
       const b = document.createElement('button'); b.className = 'choice'; if (c === right) b.dataset.r = 1; b.innerHTML = `<span class="num">${i + 1}</span>${c}`;
@@ -2076,12 +2077,13 @@ function ask(who, en, ko, choices, o = {}) {
           b.classList.add('right'); btns.forEach(x => x.disabled = true); beep('ok');
           S.tries++; if (first) { S.correct++; S.streak++; S.best = Math.max(S.best, S.streak); addStar(); praise(S.streak); } save();
           track('answer', { stage: S.stage, q: String(en || ko || '').slice(0, 80), ok: first, first: true });
+          if (first && rq) qRec(rq, false);
           if (o.sayIt !== false && /[a-z]/i.test(c)) speak(c.replace(/<[^>]+>/g, ''), o.me ? '나' : who);
           if (o.after) { ui.ko.style.display = 'block'; ui.ko.textContent = o.after; }
           setTimeout(() => { dlgChoiceKeys = null; res(first); }, o.wait || 1100);
         } else {
           b.classList.add('wrong'); b.disabled = true; beep('bad');
-          if (first) { S.tries++; S.streak = 0; save(); fire('miss', { stage: S.stage }); } first = false;
+          if (first) { S.tries++; S.streak = 0; save(); fire('miss', { stage: S.stage }); if (rq) qRec(rq, true); } first = false;
           if (o.hint) { ui.ko.style.display = 'block'; ui.ko.textContent = '💡 ' + o.hint; }
           if (++wrongs >= 2 && btns.length >= 4) btns.forEach(x => { if (x.dataset.r) x.classList.add('nudge'); });
         }
@@ -2099,17 +2101,213 @@ function orderTask(who, en, ko, seq, labels) {
     const ans = document.createElement('div'); ans.className = 'orderAns'; ui.ch.appendChild(ans);
     const pool = document.createElement('div'); pool.className = 'orderPool'; ui.ch.appendChild(pool);
     let idx = 0, mistakes = 0;
+    const rq = qRec(qOrder(who, en, ko, seq, labels));
     shuffle(seq).forEach(w => {
       const b = document.createElement('button'); b.className = 'choice small'; b.textContent = w; b.dataset.i = seq.indexOf(w);
       b.onclick = () => {
         if (w === seq[idx]) { beep('get'); speak(labels ? labels(w) : w, '나'); b.remove(); const s = document.createElement('span'); s.className = 'chip'; s.textContent = w; ans.appendChild(s); idx++;
-          if (idx === seq.length) { S.tries++; if (!mistakes) { S.correct++; addStar(2); } save(); track('answer', { stage: S.stage, q: String(en).slice(0, 80), ok: !mistakes, first: true }); beep('star'); setTimeout(res, 900); }
+          if (idx === seq.length) { S.tries++; if (!mistakes) { S.correct++; addStar(2); } save(); track('answer', { stage: S.stage, q: String(en).slice(0, 80), ok: !mistakes, first: true }); qRec(rq, !!mistakes); beep('star'); setTimeout(res, 900); }
         } else { mistakes++; beep('bad'); b.classList.add('shake'); setTimeout(() => b.classList.remove('shake'), 400); }
       };
       pool.appendChild(b);
     });
   });
 }
+// ---------------- 복습 (틀린 문제 다시 풀기) ----------------
+// 문제는 낼 때마다 이 단원 문제 모음에 담아 두고, 첫 시도에 틀린 문제는 표시해 둬요. 이어하기 저장(S)은 크기 제한이 있어서 따로 저장해요.
+const RV_KEY = SAVE_KEY + '_rv';
+const RV = (() => { let o = null; try { o = JSON.parse(localStorage.getItem(RV_KEY)); } catch (e) {} if (!o || typeof o !== 'object') o = {}; if (!Array.isArray(o.q)) o.q = []; if (!o.g || typeof o.g !== 'object') o.g = { d: '', n: 0 }; return o; })();
+const rvSave = () => { try { if (window.__e3dReloading) return; localStorage.setItem(RV_KEY, JSON.stringify(RV)); } catch (e) {} };
+const rvDay = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function qRec(q, miss) { // miss: true = 틀림 표시, false = 표시 지움, 없으면 모으기만
+  try {
+    if (!q || !q.k) return q;
+    let x = RV.q.find(y => y.k === q.k);
+    if (!x) {
+      if (JSON.stringify(q).length > 800) return q;
+      if (RV.q.length >= 60) { let i = RV.q.findIndex(y => !y.m); if (i < 0) i = 0; RV.q.splice(i, 1); }
+      x = q; RV.q.push(x);
+    }
+    if (miss === true) x.m = 1; else if (miss === false) delete x.m;
+    rvSave(); return x;
+  } catch (err) { return q; }
+}
+function qMake(who, en, ko, choices, right, o) {
+  return { k: 'c|' + (en || '') + '|' + (ko || '') + '|' + String(right), t: 'c', w: who || '', en: en || '', ko: ko || '', ch: choices.map(String), r: String(right), ls: o.listen ? 1 : 0, sq: o.speakQ ? 1 : 0, me: o.me ? 1 : 0, nf: o.noShuffle ? 1 : 0, sy: o.sayIt === false ? 0 : 1 };
+}
+function qOrder(who, en, ko, seq, labels) {
+  let lab = null; if (labels) { try { lab = seq.map(w => String(labels(w))); } catch (err) { lab = null; } }
+  return { k: 'o|' + (en || '') + '|' + seq.join(' '), t: 'o', w: who || '', en: en || '', ko: ko || '', sq: seq.map(String), lab };
+}
+function qSent(sen, miss) { // 문장 블록 만들기 한 문장
+  try { qRec({ k: 's|' + sen.en, t: 'o', w: '나', en: '', ko: sen.ko, sq: String(sen.en).split(' '), sen: sen.en, lab: null }, !!miss); } catch (err) {}
+}
+
+const RVS = { open: false, from: '', list: [], i: 0, ok: 0, r0: 0, done: false, n: 0 };
+const rvRate = () => S.tries ? Math.round(S.correct / S.tries * 100) : 0;
+(() => {
+  const st = document.createElement('style');
+  st.textContent = '#rv{position:fixed;inset:0;z-index:48;display:none;align-items:center;justify-content:center;background:rgba(8,10,24,.7);padding:10px;font-family:' + FONT + '}#rv.show{display:flex}' +
+    '.rvBox{width:min(640px,96vw);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:auto;background:#fffdf5;color:#1d3557;border-radius:22px;padding:14px 18px 18px;box-shadow:0 14px 50px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none}' +
+    '.rvTop{display:flex;align-items:center;gap:10px;margin-bottom:8px}.rvTop b{font-size:21px;white-space:nowrap}.rvDots{flex:1;display:flex;gap:6px;justify-content:center}.rvDots i{width:14px;height:14px;border-radius:50%;background:#d9dde5}.rvDots i.now{background:#f59f00}.rvDots i.ok{background:#2f9e44}.rvDots i.no{background:#e03131}' +
+    '.rvTop button{border:0;background:#eef1f6;border-radius:12px;width:42px;height:42px;font-size:20px;color:#1d3557;cursor:pointer}' +
+    '.rvEn{font-size:26px;line-height:1.35;margin:6px 0 2px}.rvEn.hide{filter:blur(9px)}.rvKo{font-size:18px;color:#5b6577;margin:2px 0 8px}' +
+    '.rvRow{display:flex;gap:8px;margin:4px 0 6px}.rvRow button{border:0;background:#e7f5ff;color:#1864ab;border-radius:12px;padding:8px 14px;font:inherit;font-size:16px;min-height:42px;cursor:pointer}' +
+    '.rvCh{display:flex;align-items:center;gap:10px;width:100%;min-height:56px;margin:8px 0;padding:8px 14px;border:2px solid #cbd5e1;background:#fff;border-radius:16px;font:inherit;font-size:21px;color:#1d3557;text-align:left;cursor:pointer}' +
+    '.rvCh .rvN{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:#eef1f6;font-size:16px;display:inline-flex;align-items:center;justify-content:center}' +
+    '.rvCh.right{background:#d3f9d8;border-color:#2b8a3e}.rvCh.wrong{background:#ffe3e3;border-color:#e03131}.rvCh:disabled{cursor:default}' +
+    '.rvAns{min-height:56px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin:8px 0;border:2px dashed #cbd5e1;border-radius:14px;background:#fff}.rvAns span{background:#d3f9d8;border-radius:10px;padding:7px 12px;font-size:21px}.rvAns.fail span{background:#fff3bf}' +
+    '.rvPool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rvPool button{min-height:50px;padding:8px 16px;border:2px solid #cbd5e1;background:#fff;border-radius:14px;font:inherit;font-size:21px;color:#1d3557;cursor:pointer}.rvPool button.shake{animation:rvShake .4s}@keyframes rvShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}' +
+    '.rvFb{min-height:30px;font-size:21px;margin:6px 0 2px;text-align:center}.rvNext,.rvBig{display:block;width:100%;min-height:54px;margin:8px 0 0;border:0;border-radius:16px;background:#f59f00;color:#fff;font:inherit;font-size:21px;cursor:pointer}.rvBig.alt{background:#eef1f6;color:#1d3557}' +
+    '.rvRes{text-align:center}.rvRes h2{font-size:28px;margin:6px 0}.rvRate{font-size:38px;margin:10px 0;line-height:1.2}.rvRate small{display:block;font-size:17px;color:#5b6577}.rvUp{color:#2b8a3e}.rvGem{font-size:22px;margin:6px 0;color:#1864ab}' +
+    '#endReview{margin-bottom:8px}' +
+    '@media (max-width:560px){.rvBox{padding:10px 12px 14px;border-radius:18px}.rvEn{font-size:22px}.rvKo{font-size:16px}.rvCh{font-size:19px;min-height:54px}.rvRate{font-size:32px}}';
+  document.head.appendChild(st);
+  const rv = document.createElement('div'); rv.id = 'rv'; rv.innerHTML = '<div class="rvBox"></div>'; document.body.appendChild(rv);
+})();
+const rvBox = () => document.querySelector('#rv .rvBox');
+function rvEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function rvTop(title) {
+  const t = rvEl('div', 'rvTop'), b = rvEl('b', '', title), d = rvEl('div', 'rvDots'), x = rvEl('button', '', '✕'); x.setAttribute('aria-label', '닫기'); x.onclick = rvClose;
+  RVS.list.forEach((q, i) => { const s = document.createElement('i'); s.className = q.res ? q.res : i === RVS.i ? 'now' : ''; d.appendChild(s); });
+  t.appendChild(b); t.appendChild(d); t.appendChild(x); return t;
+}
+function rvOpen(from) {
+  if (RVS.open || !started) return;
+  if (from === 'hud' && (dlgOpen || busy)) { toast('이야기가 끝난 뒤에 눌러 주세요'); return; }
+  RVS.open = true; RVS.from = from; RVS.n = 0;
+  dlgOpen = true; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false;
+  document.getElementById('rv').classList.add('show');
+  rvStart();
+}
+function rvStart() {
+  const all = RV.q.slice(), miss = shuffle(all.filter(x => x.m)), rest = shuffle(all.filter(x => !x.m));
+  RVS.list = miss.concat(rest).slice(0, 5); RVS.list.forEach(q => { delete q.res; });
+  RVS.i = 0; RVS.ok = 0; RVS.r0 = rvRate(); RVS.done = false; RVS.round = 0;
+  if (!RVS.list.length) {
+    const b = rvBox(); b.innerHTML = ''; b.appendChild(rvTop('📝 복습'));
+    const m = rvEl('div', 'rvRes'); m.appendChild(rvEl('h2', '', '아직 복습할 문제가 없어요')); m.appendChild(rvEl('div', 'rvKo', '미션을 하면서 문제를 풀면 여기에 모여요.'));
+    const c = rvEl('button', 'rvBig', '닫기'); c.onclick = rvClose; m.appendChild(c); b.appendChild(m); return;
+  }
+  rvShow();
+}
+function rvClose() {
+  if (!RVS.open) return;
+  try { speechSynthesis.cancel(); } catch (e) {}
+  clearTimeout(RVS.t); RVS.open = false; document.getElementById('rv').classList.remove('show');
+  if (RVS.round) rvSync();
+  if (RVS.from === 'hud') dlgOpen = false; else { try { showEnd(); } catch (e) {} }
+  refreshHUD();
+}
+function rvSync() { try { RVS.round = 0; save(); track('state', { stage: S.stage, stars: S.stars, correct: S.correct, tries: S.tries, best: S.best }); } catch (e) {} }
+// 한 문제 점수: 첫 시도에 맞으면 맞힘+시도, 틀리면 시도만 (정답을 보여 주고 다음으로)
+function rvScore(q, ok) {
+  S.tries++; if (ok) { S.correct++; RVS.ok++; } save(); RVS.round++; RVS.n++;
+  q.res = ok ? 'ok' : 'no'; qRec(q, !ok); beep(ok ? 'ok' : 'bad');
+  const d = document.querySelectorAll('#rv .rvDots i'); if (d[RVS.i]) d[RVS.i].className = q.res;
+}
+function rvSpeakable(s) { return /[a-z]/i.test(String(s || '')); }
+function rvShow() {
+  const q = RVS.list[RVS.i], b = rvBox(); RVS.done = false; b.innerHTML = '';
+  b.appendChild(rvTop('📝 복습 ' + (RVS.i + 1) + '/' + RVS.list.length));
+  const who = q.me ? '나' : q.w;
+  let enEl = null;
+  if (q.en) { enEl = rvEl('div', 'rvEn' + (q.ls ? ' hide' : ''), q.en); b.appendChild(enEl); }
+  if (q.ko) b.appendChild(rvEl('div', 'rvKo', q.ko));
+  const row = rvEl('div', 'rvRow');
+  const sayAll = () => speak(q.lab ? q.lab.join('. ') : q.en, who || '나');
+  if ((q.t === 'c' && rvSpeakable(q.en)) || (q.t === 'o' && q.lab)) { const s = rvEl('button', '', '🔊 듣기'); s.onclick = sayAll; row.appendChild(s); }
+  if (q.ls && enEl) { const p = rvEl('button', '', '👀 글 보기'); p.onclick = () => { enEl.classList.remove('hide'); p.remove(); }; row.appendChild(p); }
+  if (row.children.length) b.appendChild(row);
+  const fb = rvEl('div', 'rvFb'); 
+  const next = (ok, delay) => {
+    if (ok) { RVS.t = setTimeout(rvNext, delay || 1100); return; }
+    const n = rvEl('button', 'rvNext', RVS.i + 1 < RVS.list.length ? '다음 ▶' : '결과 보기 ▶'); n.onclick = rvNext; b.appendChild(n);
+  };
+  if (q.t === 'c') {
+    const order = q.nf ? q.ch : shuffle(q.ch), btns = [];
+    order.forEach((c, i) => {
+      const bt = rvEl('button', 'rvCh'); bt.innerHTML = '<span class="rvN">' + (i + 1) + '</span><span>' + c + '</span>'; bt.dataset.c = c;
+      bt.onclick = () => {
+        if (RVS.done) return; RVS.done = true;
+        const ok = c === q.r; rvScore(q, ok);
+        btns.forEach(x => { x.disabled = true; if (x.dataset.c === q.r) x.classList.add('right'); }); if (!ok) bt.classList.add('wrong');
+        fb.textContent = ok ? '⭕ 맞아요!' : '❌ 정답은 초록색이에요';
+        if (ok && q.sy !== 0 && rvSpeakable(c)) speak(String(c).replace(/<[^>]+>/g, ''), who || '나');
+        next(ok);
+      };
+      b.appendChild(bt); btns.push(bt);
+    });
+    b.appendChild(fb);
+    if (q.sq || q.ls) { RVS.t = setTimeout(sayAll, 350); }
+  } else {
+    const ans = rvEl('div', 'rvAns'), pool = rvEl('div', 'rvPool'); b.appendChild(ans); b.appendChild(pool); b.appendChild(fb);
+    const seq = q.sq; let idx = 0, bad = false;
+    shuffle(seq.map((w, i) => i)).forEach(i0 => {
+      const w = seq[i0], bt = rvEl('button', '', w);
+      bt.onclick = () => {
+        if (RVS.done) return;
+        if (w === seq[idx]) {
+          speak(q.lab ? q.lab[i0] : w, '나'); bt.remove(); ans.appendChild(rvEl('span', '', w)); idx++;
+          if (idx === seq.length) { RVS.done = true; if (!bad) { rvScore(q, true); fb.textContent = '⭕ 맞아요!'; if (q.sen) setTimeout(() => speak(q.sen, '나'), 500); next(true, q.sen ? 2200 : 1100); } }
+        } else if (!bad) {
+          bad = true; RVS.done = true; rvScore(q, false); fb.textContent = '❌ 이 순서예요'; ans.innerHTML = ''; ans.classList.add('fail'); seq.forEach(x => ans.appendChild(rvEl('span', '', x)));
+          pool.innerHTML = ''; if (q.sen) speak(q.sen, '나'); next(false);
+        }
+      };
+      pool.appendChild(bt);
+    });
+    if (q.lab) RVS.t = setTimeout(sayAll, 350);
+  }
+}
+function rvNext() { clearTimeout(RVS.t); if (!RVS.open) return; RVS.i++; if (RVS.i < RVS.list.length) rvShow(); else rvResult(); }
+function rvResult() {
+  const n = RVS.list.length, ok = RVS.ok, after = rvRate(), b = rvBox(); RVS.i = n; b.innerHTML = '';
+  S.rv = (S.rv | 0) + 1;
+  let gem = 0, limit = false;
+  if (n >= 5 && ok === n) {
+    const d = rvDay(); if (RV.g.d !== d) RV.g = { d, n: 0 };
+    if (RV.g.n < 3) { RV.g.n++; gem = 1; try { if (window.FUN && window.FUN.award) window.FUN.award(1); else { S.gems = (S.gems | 0) + 1; } } catch (e) {} } else limit = true;
+  }
+  rvSave(); rvSync(); beep(ok === n ? 'fanfare' : 'star');
+  track('review', { n, ok, rate: after });
+  b.appendChild(rvTop('📝 복습 끝'));
+  const r = rvEl('div', 'rvRes'); r.appendChild(rvEl('h2', '', n + '문제 중 ' + ok + '개 맞았어요!'));
+  const rate = rvEl('div', 'rvRate'); rate.innerHTML = '정답률 <b>' + RVS.r0 + '%</b> → <b class="' + (after > RVS.r0 ? 'rvUp' : '') + '">' + after + '%</b>' + (after > RVS.r0 ? ' ⬆' : '');
+  r.appendChild(rate);
+  if (gem) r.appendChild(rvEl('div', 'rvGem', '💎 보석 +1'));
+  else if (limit) r.appendChild(rvEl('div', 'rvKo', '오늘 이 단원 보석은 다 받았어요'));
+  else if (ok < n) r.appendChild(rvEl('div', 'rvKo', '다 맞히면 💎 보석을 받아요'));
+  const again = rvEl('button', 'rvBig', '📝 한 번 더'); again.onclick = () => { rvStart(); }; r.appendChild(again);
+  const c = rvEl('button', 'rvBig alt', '닫기'); c.onclick = rvClose; r.appendChild(c);
+  b.appendChild(r);
+  try { refreshHUD(); } catch (e) {}
+}
+addEventListener('keydown', (e) => {
+  if (!RVS.open) return;
+  if (/^Digit[1-9]$/.test(e.code)) { const bt = document.querySelectorAll('#rv .rvCh')[+e.code.slice(5) - 1]; if (bt) bt.click(); e.stopPropagation(); e.preventDefault(); }
+  else if (e.code === 'Escape') { e.stopPropagation(); }
+}, true);
+try {
+  const hb = document.createElement('button'); hb.id = 'rvBtn'; hb.title = '복습하기'; hb.textContent = '📝 복습';
+  hb.onclick = () => rvOpen('hud');
+  const bs = document.querySelector('.hud .btns'); bs.insertBefore(hb, document.querySelector('#mapBtn'));
+  const ec = document.querySelector('#end #endClose');
+  if (ec) { const eb = document.createElement('button'); eb.className = 'big'; eb.id = 'endReview'; eb.textContent = '📝 복습하고 정답률 올리기'; eb.onclick = () => rvOpen('end'); ec.parentElement.insertBefore(eb, ec); }
+} catch (e) {}
+// 개발용: ?review → 시작하면 복습 창을 열어요 (문제 모음이 비어 있으면 이 단원 문장으로 시험 문제를 채워요)
+if (/[?&]review\b/.test(location.search)) {
+  window.__rv = { RVS, RV, rvOpen };
+  const t = setInterval(() => {
+    if (!started) return; clearInterval(t);
+    if (!RV.q.length && L.sentences) {
+      const ss = L.sentences;
+      ss.forEach((s, i) => { qRec({ k: 'c|' + s.en, t: 'c', w: 'Kai', en: s.en, ko: '알맞은 뜻을 고르세요.', ch: [s.ko].concat(ss.filter((x, j) => j !== i).map(x => x.ko)).slice(0, 4), r: s.ko, ls: i % 2, sq: 0, me: 0, nf: 0, sy: 0 }, i === 0); qSent(s, i < 2); });
+    }
+    rvOpen('hud');
+  }, 300);
+}
+
 // 다음 대사로: 읽던 소리를 멈추고 바로 넘어가요 (말이 다 끝날 때까지 기다리지 않아요)
 function skipLine() { if (!dlgNextFn || !ui.dlg.classList.contains('show')) return false; try { speechSynthesis.cancel(); } catch (e) {} const f = dlgNextFn; f(); return true; }
 ui.next.onclick = (e) => { if (e) e.stopPropagation(); skipLine(); };
@@ -2459,6 +2657,7 @@ function drawSentenceBar() {
 }
 async function finishSentence() {
   const sen = L.sentences[stageState.si];
+  qSent(sen, stageState.miss);
   S.tries++; if (!stageState.miss) { S.correct++; addStar(2); } else addStar(1); save();
   busy = true;
   await say('Ms. Park', sen.en, sen.ko + ' ⭐', { btn: '다음 ▶' });

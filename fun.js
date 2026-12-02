@@ -209,6 +209,12 @@ function take(g) {
   if (S.gems % 10 === 0) { G.addStar(1); note('💎 보석 <b>' + S.gems + '개</b>! 별 +1 ⭐ 멋져요!', '', 2400); setTimeout(() => { try { G.beep('star'); } catch (e) {} }, 180); }
   if (F.gems === 50 || F.gems === 200) quick();
 }
+function award(n) { // 복습 보상처럼 세계 밖에서 받는 보석
+  n = Math.max(0, n | 0); if (!n) return; const S = G.S, b = S.gems | 0; S.gems = b + n; F.gems += n; M.gems += n; dirty = true; hudGem(true);
+  if (Math.floor(S.gems / 10) > Math.floor(b / 10)) { G.addStar(1); note('💎 보석 <b>' + S.gems + '개</b>! 별 +1 ⭐ 멋져요!', '', 2400); }
+  if (F.gems === 50 || F.gems === 200) quick();
+  flush();
+}
 function gemTick(dt, t) {
   const m = GEM.mesh, list = GEM.list, P = G.P, can = !G.dlgOpen; let n = 0;
   for (let i = 0; i < list.length; i++) {
@@ -440,5 +446,5 @@ G.tickers.push(safe((dt, t) => {
 }));
 
 safe(renderTitle)(); safe(full)(); safe(hudGem)();
-window.FUN = { wallet, spend, F, M, GEM, BADGES, DECOS, grant, showCard, stageDone, spawnScatter, pathGems, note, totals, renderEnd, decoSet, decoCheck };
+window.FUN = { award, wallet, spend, F, M, GEM, BADGES, DECOS, grant, showCard, stageDone, spawnScatter, pathGems, note, totals, renderEnd, decoSet, decoCheck };
 })();
