@@ -58,7 +58,8 @@
       document.getElementById('wDone').click(); await wait(1500);
       log('after s6 stage=' + G.S.stage + ' end=' + document.getElementById('end').classList.contains('show'));
     }
-    log('DONE stars=' + G.S.stars + ' correct=' + G.S.correct + '/' + G.S.tries + ' err=' + document.getElementById('err').textContent);
+    for (let i = 0; i < 900 && !G.S.wrapDone; i++) await wait(100); // 마무리 복습이 끝날 때까지
+    log('DONE wrap=' + (G.S.wrapDone ? 1 : 0) + ' stars=' + G.S.stars + ' correct=' + G.S.correct + '/' + G.S.tries + ' err=' + document.getElementById('err').textContent);
   } catch (e) { log('FAIL ' + e.message + ' ' + e.stack); }
   clicking = false;
 })();

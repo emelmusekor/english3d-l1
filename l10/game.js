@@ -2141,7 +2141,8 @@ function qSent(sen, miss) { // 문장 블록 만들기 한 문장
   try { qRec({ k: 's|' + sen.en, t: 'o', w: '나', en: '', ko: sen.ko, sq: String(sen.en).split(' '), sen: sen.en, lab: null }, !!miss); } catch (err) {}
 }
 
-const RVS = { open: false, from: '', list: [], i: 0, ok: 0, r0: 0, done: false, n: 0 };
+const RVS = { open: false, from: '', list: [], i: 0, ok: 0, r0: 0, done: false, n: 0, mode: 'rv' };
+const RV_FAST = /[?&](autotest|wrapfast)/.test(location.search), RV_BAD = /[?&]wrapbad/.test(location.search);
 const rvRate = () => S.tries ? Math.round(S.correct / S.tries * 100) : 0;
 (() => {
   const st = document.createElement('style');
@@ -2167,13 +2168,14 @@ const rvBox = () => document.querySelector('#rv .rvBox');
 function rvEl(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
 function rvTop(title) {
   const t = rvEl('div', 'rvTop'), b = rvEl('b', '', title), d = rvEl('div', 'rvDots'), x = rvEl('button', '', '✕'); x.setAttribute('aria-label', '닫기'); x.onclick = rvClose;
-  RVS.list.forEach((q, i) => { const s = document.createElement('i'); s.className = q.res ? q.res : i === RVS.i ? 'now' : ''; d.appendChild(s); });
+  if (RVS.mode !== 'wrap') RVS.list.forEach((q, i) => { const s = document.createElement('i'); s.className = q.res ? q.res : i === RVS.i ? 'now' : ''; d.appendChild(s); });
   t.appendChild(b); t.appendChild(d); t.appendChild(x); return t;
 }
 function rvOpen(from) {
   if (RVS.open || !started) return;
+  if (from === 'hud' && wrapPending()) { wrapOpen(false); return; }
   if (from === 'hud' && (dlgOpen || busy)) { toast('이야기가 끝난 뒤에 눌러 주세요'); return; }
-  RVS.open = true; RVS.from = from; RVS.n = 0;
+  RVS.open = true; RVS.from = from; RVS.n = 0; RVS.mode = 'rv';
   dlgOpen = true; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false;
   document.getElementById('rv').classList.add('show');
   rvStart();
@@ -2194,20 +2196,29 @@ function rvClose() {
   try { speechSynthesis.cancel(); } catch (e) {}
   clearTimeout(RVS.t); RVS.open = false; document.getElementById('rv').classList.remove('show');
   if (RVS.round) rvSync();
-  if (RVS.from === 'hud') dlgOpen = false; else { try { showEnd(); } catch (e) {} }
+  if (RVS.mode === 'wrap') { dlgOpen = false; if (S.wrapDone) { try { showEnd(); } catch (e) {} } else toast('복습은 📝 단추를 누르면 이어서 해요', 3000); }
+  else if (RVS.from === 'hud') dlgOpen = false; else { try { showEnd(); } catch (e) {} }
   refreshHUD();
 }
 function rvSync() { try { RVS.round = 0; save(); track('state', { stage: S.stage, stars: S.stars, correct: S.correct, tries: S.tries, best: S.best }); } catch (e) {} }
 // 한 문제 점수: 첫 시도에 맞으면 맞힘+시도, 틀리면 시도만 (정답을 보여 주고 다음으로)
 function rvScore(q, ok) {
-  S.tries++; if (ok) { S.correct++; RVS.ok++; } save(); RVS.round++; RVS.n++;
-  q.res = ok ? 'ok' : 'no'; qRec(q, !ok); beep(ok ? 'ok' : 'bad');
+  const wr = RVS.mode === 'wrap', first = !wr || !RVS.seen[q.k]; if (wr) RVS.seen[q.k] = 1;
+  if (first) { S.tries++; if (ok) { S.correct++; RVS.ok++; } save(); RVS.round++; RVS.n++; }
+  q.res = ok ? 'ok' : 'no';
+  if (!wr || !ok || RV.q.some(y => y.k === q.k)) qRec(q, !ok);
+  if (wr) {
+    if (RVS.stage === 'quiz' && first) { RVS.wr.q3n++; if (ok) RVS.wr.q3++; }
+    if (RVS.stage === 'fix') { if (ok) RVS.wr.fixed++; else { RVS.fails[q.k] = (RVS.fails[q.k] || 0) + 1; if (RVS.fails[q.k] < 3) RVS.list.push(q); } }
+  }
+  beep(ok ? 'ok' : 'bad');
   const d = document.querySelectorAll('#rv .rvDots i'); if (d[RVS.i]) d[RVS.i].className = q.res;
 }
 function rvSpeakable(s) { return /[a-z]/i.test(String(s || '')); }
 function rvShow() {
   const q = RVS.list[RVS.i], b = rvBox(); RVS.done = false; b.innerHTML = '';
-  b.appendChild(rvTop('📝 복습 ' + (RVS.i + 1) + '/' + RVS.list.length));
+  b.appendChild(rvTop(RVS.mode === 'wrap' ? '📝 ' + (RVS.i + 1) + '/' + RVS.list.length : '📝 복습 ' + (RVS.i + 1) + '/' + RVS.list.length));
+  if (RVS.mode === 'wrap') b.appendChild(wrapSteps(RVS.stage === 'quiz' ? 2 : 1));
   const who = q.me ? '나' : q.w;
   let enEl = null;
   if (q.en) { enEl = rvEl('div', 'rvEn' + (q.ls ? ' hide' : ''), q.en); b.appendChild(enEl); }
@@ -2219,8 +2230,8 @@ function rvShow() {
   if (row.children.length) b.appendChild(row);
   const fb = rvEl('div', 'rvFb'); 
   const next = (ok, delay) => {
-    if (ok) { RVS.t = setTimeout(rvNext, delay || 1100); return; }
-    const n = rvEl('button', 'rvNext', RVS.i + 1 < RVS.list.length ? '다음 ▶' : '결과 보기 ▶'); n.onclick = rvNext; b.appendChild(n);
+    if (ok) { RVS.t = setTimeout(rvNext, RV_FAST ? 150 : (delay || 1100)); return; }
+    const n = rvEl('button', 'rvNext', RVS.mode === 'wrap' || RVS.i + 1 < RVS.list.length ? '다음 ▶' : '결과 보기 ▶'); n.onclick = rvNext; b.appendChild(n);
   };
   if (q.t === 'c') {
     const order = q.nf ? q.ch : shuffle(q.ch), btns = [];
@@ -2258,7 +2269,7 @@ function rvShow() {
     if (q.lab) RVS.t = setTimeout(sayAll, 350);
   }
 }
-function rvNext() { clearTimeout(RVS.t); if (!RVS.open) return; RVS.i++; if (RVS.i < RVS.list.length) rvShow(); else rvResult(); }
+function rvNext() { clearTimeout(RVS.t); if (!RVS.open) return; RVS.i++; if (RVS.i < RVS.list.length) rvShow(); else if (RVS.mode === 'wrap') { if (RVS.stage === 'fix') wrapQuiz(); else wrapResult(); } else rvResult(); }
 function rvResult() {
   const n = RVS.list.length, ok = RVS.ok, after = rvRate(), b = rvBox(); RVS.i = n; b.innerHTML = '';
   S.rv = (S.rv | 0) + 1;
@@ -2285,6 +2296,7 @@ addEventListener('keydown', (e) => {
   if (!RVS.open) return;
   if (/^Digit[1-9]$/.test(e.code)) { const bt = document.querySelectorAll('#rv .rvCh')[+e.code.slice(5) - 1]; if (bt) bt.click(); e.stopPropagation(); e.preventDefault(); }
   else if (e.code === 'Escape') { e.stopPropagation(); }
+  else if (e.code === 'Enter' || e.code === 'NumpadEnter') { const bt = document.querySelector('#rv .rvNext, #rv .rvBig'); if (bt) { bt.click(); e.stopPropagation(); e.preventDefault(); } }
 }, true);
 try {
   const hb = document.createElement('button'); hb.id = 'rvBtn'; hb.title = '복습하기'; hb.textContent = '📝 복습';
@@ -2303,6 +2315,129 @@ if (/[?&]review\b/.test(location.search)) {
       ss.forEach((s, i) => { qRec({ k: 'c|' + s.en, t: 'c', w: 'Kai', en: s.en, ko: '알맞은 뜻을 고르세요.', ch: [s.ko].concat(ss.filter((x, j) => j !== i).map(x => x.ko)).slice(0, 4), r: s.ko, ls: i % 2, sq: 0, me: 0, nf: 0, sy: 0 }, i === 0); qSent(s, i < 2); });
     }
     rvOpen('hud');
+  }, 300);
+}
+
+// ---------------- 마무리 복습 (단원 끝 → ① 오늘의 표현 ② 틀린 문제 다시 ③ 확인 퀴즈) ----------------
+// 마지막 미션이 끝나면 끝 화면으로 가기 전에 이번 시간 표현을 한 번 더 익혀요. 끝내면 S.wrapDone=1 (다시 강제하지 않아요).
+const wrapPending = () => started && S.stage >= STAGES.length - 1 && !S.wrapDone;
+(() => {
+  const st = document.createElement('style');
+  st.textContent = '.rvSteps{display:flex;gap:6px;margin:0 0 10px}.rvSteps span{flex:1;text-align:center;padding:7px 2px;border-radius:12px;background:#eef1f6;color:#7b8498;font-size:15px;white-space:nowrap}.rvSteps .now{background:#f59f00;color:#fff}.rvSteps .done{background:#d3f9d8;color:#2b8a3e}' +
+    '.rvSay{font-size:20px;text-align:center;color:#1864ab;margin:14px 0 4px}.rvCard .rvEn{font-size:30px;text-align:center;margin:18px 0 6px}.rvCard .rvKo{text-align:center;font-size:19px}.rvCard .rvRow{justify-content:center}.rvLine{font-size:19px;margin:6px 0;color:#1d3557}' +
+    '@media (max-width:560px){.rvSteps span{font-size:13px}.rvCard .rvEn{font-size:25px}}';
+  document.head.appendChild(st);
+})();
+function wrapSteps(k) {
+  const s = rvEl('div', 'rvSteps');
+  ['표현', '틀린 문제', '확인'].forEach((n, i) => s.appendChild(rvEl('span', i < k ? 'done' : i === k ? 'now' : '', (i < k ? '✓ ' : ['① ', '② ', '③ '][i]) + n)));
+  return s;
+}
+function wrapOpen(auto) {
+  if (RVS.open) return;
+  if (!auto && (dlgOpen || busy)) { toast('이야기가 끝난 뒤에 눌러 주세요'); return; }
+  RVS.open = true; RVS.mode = 'wrap'; RVS.from = auto ? 'end' : 'hud'; RVS.n = 0; RVS.ok = 0; RVS.round = 0; RVS.seen = {}; RVS.fails = {};
+  RVS.wr = { fixed: 0, miss: 0, q3: 0, q3n: 0 }; RVS.r0 = rvRate(); RVS.list = []; RVS.i = 0;
+  dlgOpen = true; try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) {} for (const k in keys) keys[k] = false;
+  try { ui.dlg.classList.remove('show'); } catch (e) {}
+  document.getElementById('rv').classList.add('show');
+  wrapCards();
+}
+function wrapCardList() {
+  let a = (L.sentences || []).filter(s => s && s.en).map(s => ({ en: s.en, ko: s.ko || '' }));
+  if (a.length < 3 && L.eng) a = shuffle(Object.values(L.eng)).filter(e => e && e.a && e.a[0]).map(e => ({ en: e.a[0], ko: e.ask ? (e.sit || '') : (e.aKo || '') }));
+  return a.slice(0, 5);
+}
+function wrapCards() {
+  RVS.stage = 'cards'; RVS.cards = wrapCardList(); RVS.ci = 0;
+  if (!RVS.cards.length) { wrapFix(); return; }
+  wrapCardShow();
+}
+function wrapCardShow() {
+  const c = RVS.cards[RVS.ci], b = rvBox(); b.innerHTML = '';
+  b.appendChild(rvTop('📝 ' + (RVS.ci + 1) + '/' + RVS.cards.length)); b.appendChild(wrapSteps(0));
+  const card = rvEl('div', 'rvCard'); card.appendChild(rvEl('div', 'rvEn', c.en)); if (c.ko) card.appendChild(rvEl('div', 'rvKo', c.ko));
+  const row = rvEl('div', 'rvRow'), s = rvEl('button', '', '🔊 듣기'); s.onclick = () => speak(c.en, '나'); row.appendChild(s); card.appendChild(row);
+  card.appendChild(rvEl('div', 'rvSay', '🗣️ 따라 말해 봐요'));
+  b.appendChild(card);
+  const n = rvEl('button', 'rvNext', RVS.ci + 1 < RVS.cards.length ? '다음 ▶' : '다음 단계 ▶');
+  n.onclick = () => { try { speechSynthesis.cancel(); } catch (e) {} clearTimeout(RVS.t); RVS.ci++; if (RVS.ci < RVS.cards.length) wrapCardShow(); else wrapFix(); };
+  b.appendChild(n);
+  clearTimeout(RVS.t); RVS.t = setTimeout(() => speak(c.en, '나'), 350);
+}
+function wrapFix() {
+  RVS.stage = 'fix'; RVS.fails = {};
+  const ms = shuffle(RV.q.filter(x => x.m)); ms.forEach(q => { delete q.res; });
+  RVS.list = ms; RVS.i = 0; RVS.wr.miss = ms.length;
+  if (ms.length) { rvShow(); return; }
+  const b = rvBox(); b.innerHTML = ''; b.appendChild(rvTop('📝 틀린 문제')); b.appendChild(wrapSteps(1));
+  b.appendChild(rvEl('div', 'rvRes', '')); const r = b.lastChild; r.appendChild(rvEl('h2', '', '틀린 문제가 없어요! 👏'));
+  const n = rvEl('button', 'rvNext', '다음 ▶'); n.onclick = wrapQuiz; r.appendChild(n);
+}
+function wrapQuizList() {
+  const out = [], ss = (L.sentences || []).filter(s => s && s.en && s.ko), pick = (a, k, r) => shuffle(a.filter(x => x !== r)).slice(0, 3).concat([r]).slice(-4);
+  const meaning = (s, kind) => {
+    const others = ss.filter(x => x !== s);
+    if (kind === 1) return { k: 'w|k|' + s.ko, t: 'c', w: '', en: s.ko, ko: '알맞은 영어 문장을 골라요.', ch: [s.en].concat(shuffle(others.map(x => x.en)).slice(0, 3)), r: s.en, ls: 0, sq: 0, me: 0, nf: 0, sy: 1 };
+    return { k: 'w|e' + kind + '|' + s.en, t: 'c', w: '', en: s.en, ko: kind === 2 ? '듣고 알맞은 뜻을 골라요.' : '알맞은 뜻을 골라요.', ch: [s.ko].concat(shuffle(others.map(x => x.ko)).slice(0, 3)), r: s.ko, ls: kind === 2 ? 1 : 0, sq: kind === 2 ? 1 : 0, me: 0, nf: 0, sy: 0 };
+  };
+  const order = (s) => ({ k: 'w|o|' + s.en, t: 'o', w: '나', en: '', ko: s.ko, sq: String(s.en).split(' '), sen: s.en, lab: null });
+  if (ss.length >= 3) {
+    const ix = shuffle(ss.map((s, i) => i)), g = (n) => ss[ix[n % ix.length]];
+    out.push(meaning(g(0), 0), meaning(g(1), 1), order(g(3)), meaning(g(2), 2), order(g(0)));
+  } else {
+    const es = shuffle(Object.values(L.eng || {}).filter(e => e && e.a && e.a.length >= 2)).slice(0, 2).map(e => ({ k: 'w|g|' + (e.ask ? e.sit : e.q), t: 'c', w: '', en: e.ask ? e.sit : e.q, ko: e.ask ? '알맞은 영어 문장을 골라요.' : (e.qKo || ''), ch: e.a.map(String), r: String(e.a[0]), ls: 0, sq: e.ask ? 0 : 1, me: 0, nf: 0, sy: 1 }));
+    let sf = []; try { sf = shuffle((window.__lw && window.__lw.safetyQuiz && window.__lw.safetyQuiz()) || []).filter(q => q && q.q && q.a && q.a.length >= 2).slice(0, 3); } catch (e) {}
+    sf = sf.map(q => ({ k: 'w|s|' + q.q, t: 'c', w: '', en: q.q, ko: '가장 안전한 행동을 골라요.', ch: q.a.map(String), r: String(q.a[0]), ls: 0, sq: 0, me: 0, nf: 0, sy: 0 }));
+    if (es.length) out.push(es[0]); if (sf.length) out.push(sf[0]); if (es.length > 1) out.push(es[1]); out.push(...sf.slice(1));
+  }
+  if (out.length < 5) shuffle(RV.q.filter(x => !x.m)).forEach(q => { if (out.length < 5 && !out.some(o => o.k === q.k)) out.push(q); });
+  out.forEach(q => { delete q.res; });
+  return out.slice(0, 5);
+}
+function wrapQuiz() {
+  RVS.stage = 'quiz'; RVS.list = wrapQuizList(); RVS.i = 0;
+  if (!RVS.list.length) { wrapResult(); return; }
+  rvShow();
+}
+function wrapResult() {
+  RVS.stage = 'done'; const w = RVS.wr, b = rvBox(), after = rvRate(); b.innerHTML = '';
+  const ok3 = w.q3n > 0 && w.q3 === w.q3n;
+  S.wrapDone = 1; S.stars += 2; S.rv = (S.rv | 0) + 1;
+  let gem = 0;
+  if (ok3) { const d = rvDay(); if (RV.g.d !== d) RV.g = { d, n: 0 }; if (RV.g.n < 3) { RV.g.n++; gem = 1; try { if (window.FUN && window.FUN.award) window.FUN.award(1); else S.gems = (S.gems | 0) + 1; } catch (e) {} } }
+  rvSave(); rvSync(); beep('fanfare'); try { confetti(60); } catch (e) {}
+  track('wrapup', { n: RVS.n, ok: RVS.ok, rate: after, miss: w.miss, fixed: w.fixed });
+  if (/[?&]wrapfast/.test(location.search)) document.title = 'WRAP n=' + RVS.n + ' ok=' + RVS.ok + ' miss=' + w.miss + ' fixed=' + w.fixed + ' q3=' + w.q3 + '/' + w.q3n + ' rate=' + RVS.r0 + '>' + after + ' tries=' + S.tries + ' left=' + RV.q.filter(x => x.m).length;
+  b.appendChild(rvTop('📝 복습 끝')); b.appendChild(wrapSteps(3));
+  const r = rvEl('div', 'rvRes'); r.appendChild(rvEl('h2', '', '이번 시간 복습 끝! 🎉'));
+  const rate = rvEl('div', 'rvRate'); rate.innerHTML = '정답률 <b>' + RVS.r0 + '%</b> → <b class="' + (after > RVS.r0 ? 'rvUp' : '') + '">' + after + '%</b>' + (after > RVS.r0 ? ' ⬆' : ''); r.appendChild(rate);
+  if (w.miss) r.appendChild(rvEl('div', 'rvLine', '틀렸던 문제 ' + w.miss + '개 중 ' + w.fixed + '개를 맞혔어요'));
+  r.appendChild(rvEl('div', 'rvLine', '확인 퀴즈 ' + w.q3 + '/' + w.q3n + ' · ⭐ +2' + (gem ? ' · 💎 +1' : '')));
+  const c = rvEl('button', 'rvBig', '끝 화면 보기 ▶'); c.onclick = rvClose; r.appendChild(c);
+  b.appendChild(r);
+  try { refreshHUD(); } catch (e) {}
+}
+// 자동 시험: 마무리 복습을 정답으로 자동 통과
+if (RV_FAST) setInterval(() => {
+  if (!RVS.open || RVS.mode !== 'wrap') return;
+  const bx = rvBox(), nx = bx.querySelector('.rvNext, .rvBig'); if (nx) { nx.click(); return; }
+  const q = RVS.list && RVS.list[RVS.i]; if (!q || RVS.done) return;
+  const bad = RV_BAD && RVS.stage === 'fix' && (RVS.fails[q.k] || 0) < (q.k.length % 3);
+  if (q.t === 'c') { const bt = [...bx.querySelectorAll('.rvCh')].find(x => bad ? x.dataset.c !== q.r : x.dataset.c === q.r); if (bt) bt.click(); }
+  else if (bad) { const pool = bx.querySelector('.rvPool'), ans = bx.querySelector('.rvAns'); const w = q.sq[ans.children.length], bt = [...pool.children].find(x => x.textContent !== w); if (bt) bt.click(); else { const g = [...pool.children][0]; if (g) g.click(); } }
+  else { const ans = bx.querySelector('.rvAns'), pool = bx.querySelector('.rvPool'); if (!ans || !pool) return; const w = q.sq[ans.children.length], bt = [...pool.children].find(x => x.textContent === w); if (bt) bt.click(); }
+}, 120);
+
+// 개발용: ?wrap=cards|fix|quiz|done|exit → 마무리 복습 화면을 바로 열어요 (문제 모음이 비어 있으면 이 단원 문장으로 채워요)
+if (/[?&]wrap\b/.test(location.search)) {
+  window.__rv = window.__rv || { RVS, RV, rvOpen };
+  const to = (/[?&]wrap=(\w+)/.exec(location.search) || [])[1] || 'cards';
+  const t = setInterval(() => {
+    if (!started) return; clearInterval(t);
+    if (!RV.q.length && L.sentences && L.sentences.length) { const ss = L.sentences; ss.forEach((s, i) => { qRec({ k: 'c|' + s.en, t: 'c', w: '', en: s.en, ko: '알맞은 뜻을 고르세요.', ch: [s.ko].concat(ss.filter((x, j) => j !== i).map(x => x.ko)).slice(0, 4), r: s.ko, ls: i % 2, sq: 0, me: 0, nf: 0, sy: 0 }, i < 3); qSent(s, i === 1); }); }
+    S.wrapDone = 0; wrapOpen(true);
+    if (to === 'fix') wrapFix(); else if (to === 'quiz') { wrapFix(); wrapQuiz(); } else if (to === 'done') { wrapFix(); wrapQuiz(); RVS.wr.q3 = 5; RVS.wr.q3n = 5; wrapResult(); } else if (to === 'exit') rvClose();
   }, 300);
 }
 
@@ -3155,7 +3290,7 @@ resetWorld = function () { _reset(); NPC.bonus.talk = bethTalk; };
 const _startStage = startStage;
 startStage = function (i) { const up = started && i > S.stage; _startStage(i); if (up) confetti(i >= STAGES.length - 1 ? 90 : 45); };
 const _showEnd = showEnd;
-showEnd = function () { const was = $('#end').classList.contains('show'); _showEnd(); if (!was) { confetti(110); setTimeout(() => beep('fanfare'), 500); } };
+showEnd = function () { if (wrapPending()) { wrapOpen(true); return; } const was = $('#end').classList.contains('show'); _showEnd(); if (!was) { confetti(110); setTimeout(() => beep('fanfare'), 500); } };
 // 시작 화면: 단원마다 얼마나 했는지 보여 주기
 (() => {
   try {
@@ -3196,10 +3331,13 @@ function portalMake() {
   for (const sx of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.5), mat(0x5f3dc4)); b.position.set(sx * 1.45, 0.15, 0); g.add(b); }
   const t1 = textSprite('🌀 Lesson ' + PORTAL.next, 0.62, { fs: 56, bg: '#5f3dc4', fg: '#ffffff' }); t1.position.y = 5.5; g.add(t1);
   const t2 = textSprite(PORTAL.next === 1 ? '처음 단원으로 가는 문' : '다음 단원으로 가는 문', 0.36, { fs: 44, fg: '#5f3dc4' }); t2.position.y = 4.95; g.add(t2);
+  const t3 = textSprite('🔒 복습을 먼저 해요', 0.5, { fs: 52, bg: '#c92a2a', fg: '#ffffff' }); t3.position.y = 4.9; g.add(t3); PORTAL.t2 = t2; PORTAL.t3 = t3;
   scene.add(g); PORTAL.g = g; PORTAL.disc = disc; PORTAL.ring = ring;
 }
 function portalGo() {
-  if (PORTAL.going) return; PORTAL.going = true;
+  if (PORTAL.going) return;
+  if (wrapPending()) { toast('🔒 이번 시간 복습을 먼저 해요', 2500); wrapOpen(false); return; }
+  PORTAL.going = true;
   try { save(); track('portal', { to: PORTAL.next }); } catch (e) {}
   try { beep('fanfare'); confetti(40); } catch (e) {}
   const f = document.createElement('div'); f.style.cssText = 'position:fixed;inset:0;z-index:99;background:radial-gradient(circle,#fff 0%,#b197fc 70%,#5f3dc4 100%);opacity:0;transition:opacity .7s;display:flex;align-items:center;justify-content:center;font-size:34px;color:#3b1d8f;pointer-events:none';
@@ -3211,8 +3349,14 @@ FX2.tickers.push((dt, t) => {
   if (fin && !PORTAL.g) portalMake();
   if (!PORTAL.g) return;
   PORTAL.g.visible = fin; if (!fin || PORTAL.going) return;
+  const unlocked = !wrapPending(); PORTAL.t2.visible = unlocked; PORTAL.t3.visible = !unlocked; PORTAL.disc.material.opacity = unlocked ? 0.9 : 0.25;
   PORTAL.disc.rotation.z -= dt * 1.7; const k = 1 + Math.sin(t * 3) * 0.03; PORTAL.ring.scale.set(k, k, 1);
   if (dlgOpen) { PORTAL.hold = 0; return; }
+  if (!unlocked) {
+    const inL = Math.abs(P.x - PORTAL.x) < 1.45 && P.z > PORTAL.z - 1.0;
+    if (inL) { if (!PORTAL.hold) toast('🔒 이번 시간 복습을 먼저 해요', 2500); PORTAL.hold += dt; if (PORTAL.hold > 1.2) { PORTAL.hold = 0; wrapOpen(false); } } else PORTAL.hold = 0;
+    return;
+  }
   if (!PORTAL.told) { // 끝 화면을 닫으면 알려 주고, 가는 길도 보여 줘요
     PORTAL.told = true;
     toast('🌀 교문에 <b>포탈</b>이 열렸어요! 들어가면 <b>Lesson ' + PORTAL.next + '</b> 로 가요.', 4200);

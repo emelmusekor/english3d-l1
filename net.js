@@ -68,6 +68,7 @@
     if (d.stage != null) e.stage = Math.min(6, int(d.stage));
     ['stars', 'correct', 'tries', 'best'].forEach(function (k) { if (d[k] != null) e[k] = int(d[k]); });
     if (type === 'answer') { e.q = str(d.q, 80); e.ok = !!d.ok; e.first = !!d.first; }
+    if (type === 'review' || type === 'wrapup') ['n', 'ok', 'rate', 'miss', 'fixed'].forEach(function (k) { if (d[k] != null) e[k] = Math.min(999, Math.max(0, int(d[k]))); });
     if ((type === 'finish' || type === 'state') && d.card != null && d.card !== '') e.card = str(d.card, 1000);
     return e;
   }
@@ -162,7 +163,7 @@
   function track(type, data) {
     try {
       if (!endpoint || !profile) return;
-      if (!/^(start|answer|stage_done|finish|state)$/.test(String(type))) return;
+      if (!/^(start|answer|stage_done|finish|state|review|wrapup)$/.test(String(type))) return;
       var e = makeEvent(String(type), data);
       var item = { c: profile.code, n: profile.num, k: profile.nick, l: lesson, e: e };
       if (type === 'state') {
@@ -175,7 +176,7 @@
       queue.push(item);
       saveQueue();
       startTimer();
-      if (type === 'finish' || type === 'stage_done') {
+      if (type === 'finish' || type === 'stage_done' || type === 'wrapup') {
         clearTimeout(soon);
         soon = setTimeout(function () { flush(true); }, 1000);
         clearTimeout(saveSoon);
@@ -259,6 +260,7 @@
     o.th.forEach(function (x) { if (out.th.indexOf(x) < 0 && out.th.length < 12) out.th.push(x); });
     out.gems = Math.max(a.gems || 0, b.gems || 0); out.best = Math.max(a.best || 0, b.best || 0);
     if (!out.card && o.card) out.card = o.card;
+    if (a.wrapDone || b.wrapDone) out.wrapDone = 1;
     return out;
   }
   function mergeBlob(a, b) {

@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
+  .d-ok{color:#2b8a3e}
   .wrap{max-width:1320px}
   .d-hide{display:none!important}
   .d-edit{background:none;border:0;padding:2px 6px;font-size:15px;cursor:pointer;border-radius:8px}
@@ -430,7 +431,7 @@
   }
 
   var COLS = [
-    ['num', '번호'], ['nick', '이름'], ['stage', '진행 단계'], ['stars', '별'], ['acc', '정답률'],
+    ['num', '번호'], ['nick', '이름'], ['stage', '진행 단계'], ['stars', '별'], ['acc', '정답률'], ['rev', '복습', true],
     ['best', '최고 연속'], ['lastSeen', '마지막 활동'], ['link', '함께 하기', true], ['weak', '약한 문제', true], ['x', '', true]
   ];
   function renderTable(list, now) {
@@ -460,6 +461,7 @@
     };
     $('tbl').innerHTML = head + rows.map(function (s) {
       var acc = s.acc == null ? '-' : '<span class="d-bar"><i style="width:' + s.acc + '%"></i></span><span class="' + (s.acc < 60 ? 'd-low' : '') + '">' + s.acc + '%</span> <span class="d-sub d-frac">(' + s.correct + '/' + s.tries + ')</span>';
+      var rev = s.reviews == null ? '' : '<span title="복습한 횟수' + (s.wrap ? ' · 단원 마무리 복습 완료' : '') + '">' + s.reviews + '회' + (s.wrap ? ' <b class="d-ok">✓</b>' : '') + '</span>';
       var on = now - s.lastSeen <= ACTIVE_MS;
       var key = lesson + '|' + s.num;
       var tr = '<tr>' +
@@ -469,6 +471,7 @@
         '<td>' + esc(stageText(lesson, s.stage)) + '</td>' +
         '<td>⭐ ' + s.stars + '</td>' +
         '<td>' + acc + '</td>' +
+        '<td class="c-rev">' + rev + '</td>' +
         '<td class="c-best">' + s.best + '</td>' +
         '<td><span class="d-dot' + (on ? ' on' : '') + '"></span>' + esc(ago(s.lastSeen)) + '</td>' +
         '<td>' + linkCell(s.num) + '</td>' +
@@ -574,9 +577,9 @@
     var D = data && data.lessons[lesson];
     if (!D || !D.students.length) { msg('bMsg', '내려받을 기록이 없어요.'); return; }
     var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    var lines = [['번호', '이름', '진행 단계', '별', '정답률(%)', '바로 맞힘', '푼 문제', '최고 연속', '마지막 활동', '약한 문제', '글쓰기']];
+    var lines = [['번호', '이름', '진행 단계', '별', '정답률(%)', '바로 맞힘', '푼 문제', '복습 횟수', '마무리 복습', '최고 연속', '마지막 활동', '약한 문제', '글쓰기']];
     D.students.forEach(function (s) {
-      lines.push([s.num, s.nick, stageText(lesson, s.stage), s.stars, s.acc == null ? '' : s.acc, s.correct, s.tries, s.best,
+      lines.push([s.num, s.nick, stageText(lesson, s.stage), s.stars, s.acc == null ? '' : s.acc, s.correct, s.tries, s.reviews == null ? '' : s.reviews, s.reviews == null ? '' : (s.wrap ? '완료' : ''), s.best,
         s.lastSeen ? new Date(s.lastSeen).toLocaleString('ko-KR') : '', s.weak.join(' / '), s.card]);
     });
     var csv = '﻿' + lines.map(function (r) { return r.map(cell).join(','); }).join('\r\n');
