@@ -199,8 +199,15 @@ function spark(x, y, z) {
   }
   s.life = 0.4; s.sp.position.set(x, y, z); s.sp.visible = true;
 }
+/* 바닥에서 줍는 공짜 보석 한도: 1인당 단원마다 하루 10개, 모든 단원 합쳐 하루 30개. 미션·복습 보상은 따로예요 */
+const GEM_LESSON_DAY = 10, GEM_ALL_DAY = 30, GEMDAY_KEY = 'english3d_gemday';
+const dayKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function gemDay() { let r = null; try { r = JSON.parse(localStorage.getItem(GEMDAY_KEY)); } catch (e) {} if (!r || r.d !== dayKey() || typeof r.l !== 'object' || !r.l) r = { d: dayKey(), all: 0, l: {}, told: 0 }; return r; }
+function gemLeft() { const r = gemDay(), ln = String(G.lessonNo || 0); return Math.max(0, Math.min(GEM_LESSON_DAY - (r.l[ln] | 0), GEM_ALL_DAY - (r.all | 0))); }
+function gemCount() { const r = gemDay(), ln = String(G.lessonNo || 0); r.all = (r.all | 0) + 1; r.l[ln] = (r.l[ln] | 0) + 1; try { localStorage.setItem(GEMDAY_KEY, JSON.stringify(r)); } catch (e) {} }
+function gemFullNote() { const r = gemDay(); if (r.told === 1) return; r.told = 1; try { localStorage.setItem(GEMDAY_KEY, JSON.stringify(r)); } catch (e) {} note('💎 오늘 보석은 다 모았어요 · 미션으로 더 벌어요', '', 3200); }
 function take(g) {
-  g.alive = false;
+  g.alive = false; gemCount();
   const S = G.S; S.gems = (S.gems | 0) + 1; F.gems++; M.gems++; dirty = true;
   const now = performance.now(); GEM.combo = now - GEM.comboT < 1600 ? Math.min(GEM.combo + 1, SCALE.length - 1) : 0; GEM.comboT = now;
   const f = 587 * Math.pow(2, SCALE[GEM.combo] / 12); // 연달아 먹을수록 음이 올라가요
@@ -283,7 +290,8 @@ function spawnScatter() {
   compact();
   try { G.navGrid(); } catch (e) {}
   if (!G.NAV.grid || !flood()) return;
-  const P = G.P, want = 12 + (Math.random() * 5 | 0), zr = zoneRects(), N = G.NAV.N, o = G.objective;
+  if (gemLeft() <= 0) { gemFullNote(); return; }
+  const P = G.P, want = Math.min(6 + (Math.random() * 3 | 0), gemLeft()), zr = zoneRects(), N = G.NAV.N, o = G.objective;
   let tgt = null; try { tgt = o && (o.exact || o.pos) ? (o.exact || o.pos)() : null; } catch (e) {}
   const put = [];
   for (let pass = 0; pass < 2 && put.length < want; pass++) { // 자리가 모자라면 두 번째에는 조금 느슨하게
@@ -309,14 +317,14 @@ function pathGems(o) { // 목표가 멀면 가는 길에 줄지어 놓아요. �
   const old = GEM.pathAt;
   if (p && old && hyp(p[0] - old[0], p[1] - old[1]) < 3) { for (const g of GEM.list) if (g.alive && g.path) return; }
   killPath(); GEM.pathAt = null;
-  if (!p || GEM.lines >= 4) return;
+  if (!p || GEM.lines >= 2 || gemLeft() <= 0) return;
   const P = G.P;
   if (!G.NAV.grid) G.navGrid();
   const pts = G.navFind(P.x, P.z, p[0], p[1]); if (!pts || pts.length < 2) return;
   let len = 0; for (let k = 1; k < pts.length; k++) len += hyp(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
   if (len <= 15) return;
   compact();
-  const n = Math.max(6, Math.min(10, Math.floor((len - 7.5) / 2.2) + 1)), step = Math.min(2.4, (len - 7.5) / (n - 1));
+  const n = Math.min(gemLeft(), Math.max(4, Math.min(6, Math.floor((len - 7.5) / 2.2) + 1))), step = Math.min(2.4, (len - 7.5) / (n - 1));
   let seg = 1, acc = 0, sl = hyp(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]), made = 0;
   for (let i = 0; i < n; i++) {
     const s = 4 + i * step;
@@ -429,6 +437,51 @@ addEventListener('e3d', safe((e) => {
 }));
 
 // ---------------- 매 프레임 ----------------
+/* 오래 진도가 안 나가면 알려 줘요: 3분 동안 미션이 그대로이면 '지금 할 미션'을 보여 주고, 그 뒤로 2분마다 다시 (점점 눈에 띄게) */
+const NUDGE_FIRST = 180, NUDGE_EVERY = 120;
+const NUDGE_OFF = /[?&]autotest/.test(location.search);
+const nudgeEl = el('div'); nudgeEl.style.cssText = 'position:fixed;left:50%;top:70px;transform:translate(-50%,-14px);background:#fff8d6;border:3px solid #fab005;border-radius:16px;padding:9px 18px;font-size:19px;line-height:1.4;box-shadow:0 6px 22px rgba(0,0,0,.28);z-index:47;opacity:0;pointer-events:none;transition:.35s;text-align:center;max-width:min(560px,90vw)';
+document.body.appendChild(nudgeEl);
+const NG = { sig: '', idle: 0, n: 0, hide: 0 };
+function nudgeTick(real) {
+  if (NUDGE_OFF) return;
+  const S = G.S, o = G.objective, rv = document.getElementById('rv');
+  const sig = S.stage + '|' + (S.correct | 0);
+  const free = !G.dlgOpen && !G.busy && !(rv && rv.classList.contains('show')) && S.stage < G.stages - 1 && o && o.text;
+  if (sig !== NG.sig || !free) { NG.sig = sig; NG.idle = 0; NG.n = 0; if (!free && NG.hide === 0) NG.hide = 1; }
+  else {
+    NG.idle += real;
+    if (NG.idle >= NUDGE_FIRST + NG.n * NUDGE_EVERY) {
+      NG.n++;
+      nudgeEl.innerHTML = '지금 할 미션<br><b>' + o.text + '</b>';
+      nudgeEl.style.fontSize = (19 + Math.min(NG.n - 1, 2) * 3) + 'px'; nudgeEl.style.borderColor = NG.n > 1 ? '#f76707' : '#fab005';
+      nudgeEl.style.opacity = '1'; nudgeEl.style.transform = 'translate(-50%,0)'; NG.hide = 7;
+      try { if (NG.n > 1) G.beep('star'); } catch (e) {}
+      try { pathGems(o); } catch (e) {}
+    }
+  }
+  if (NG.hide > 1) { NG.hide -= real; if (NG.hide <= 1) { NG.hide = 0; nudgeEl.style.opacity = '0'; nudgeEl.style.transform = 'translate(-50%,-14px)'; } }
+  else if (NG.hide === 1 && !free) { NG.hide = 0; nudgeEl.style.opacity = '0'; }
+}
+/* 이 단원 처음부터: 이 단원 저장(별·정답률·미션)만 지워요. 보석 지갑·꾸미기·다른 단원은 그대로예요 */
+function askBox(text, yes, no, onYes) {
+  const bg = el('div'); bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;align-items:center;justify-content:center';
+  const box = el('div', '', '<p style="margin:0 0 16px;font-size:20px;line-height:1.5">' + text + '</p>'); box.style.cssText = 'background:#fff;border-radius:18px;padding:22px 26px;max-width:min(420px,90vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)';
+  const mk = (t, c, f) => { const b = el('button', 'big', t); b.type = 'button'; b.style.cssText = 'margin:0 6px;font-size:18px;padding:8px 18px;' + (c || ''); b.onclick = f; box.appendChild(b); return b; };
+  mk(no, 'background:#dee2e6;color:#333', () => bg.remove()); mk(yes, '', () => { bg.remove(); onYes(); });
+  bg.appendChild(box); document.body.appendChild(bg);
+}
+function resetLesson() {
+  const n = G.lessonNo | 0; if (!n) return;
+  askBox('이 단원 기록(별·정답률·미션)이 지워져요.<br>처음부터 할까요?', '처음부터', '취소', () => {
+    askBox('정말 지울까요?<br><small>지운 기록은 되돌릴 수 없어요.</small>', '네, 지울게요', '아니요', () => {
+      window.__e3dReloading = true; // 지우는 동안 다시 저장되지 않게
+      const go = () => { try { location.reload(); } catch (e) {} };
+      try { if (window.NET && NET.resetLesson) NET.resetLesson(n, go); else { localStorage.removeItem('english3d_l' + n + '_v1'); localStorage.removeItem('english3d_l' + n + '_v1_rv'); go(); } } catch (e) { go(); }
+    });
+  });
+}
+(() => { const lk = document.querySelector('#title .links'); if (!lk || NUDGE_OFF) return; const b = el('button', 'ghost', '🔄 이 단원 처음부터'); b.type = 'button'; b.id = 'btnResetLesson'; b.style.cssText = 'margin:8px auto 0;display:block;font-size:14px;padding:4px 12px;border-radius:10px;border:1px solid #adb5bd;background:#f8f9fa;color:#495057;cursor:pointer'; b.onclick = resetLesson; lk.parentNode.insertBefore(b, lk.nextSibling); })();
 let lastNow = performance.now(), slow = 0, stageSeen = -1;
 G.tickers.push(safe((dt, t) => {
   const now = performance.now(), real = Math.min(1, Math.max(0, (now - lastNow) / 1000)); lastNow = now;
@@ -436,6 +489,7 @@ G.tickers.push(safe((dt, t) => {
   const S = G.S;
   if (S.stage !== M.stage) missionReset();
   M.t += real;
+  nudgeTick(real);
   if (!GEM.mesh) { gemInit(); hudGem(); }
   gemTick(dt, t);
   if ((slow += real) >= 0.25) { // 무거운 일은 1초에 네 번만

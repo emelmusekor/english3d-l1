@@ -92,6 +92,23 @@
     });
   }
 
+  // 서버가 바쁘거나(busy) 깨어나는 중(콜드 스타트)일 때를 위해 몇 번 더 시도해요 (반 전체가 한꺼번에 눌러도 흩어지게 쉬는 시간에 무작위를 섞어요)
+  function postRetry(body, tries, onWait) {
+    var n = 0;
+    function go() {
+      return post(body).then(function (res) {
+        var soft = res && !res.ok && (res.error === 'network' || res.error === 'busy' || res.error === 'server');
+        if (soft && ++n < tries) {
+          try { if (onWait) onWait(n + 1, tries); } catch (e) {}
+          var d = Math.min(9000, 1500 * Math.pow(1.7, n - 1)) + Math.random() * 2000;
+          return new Promise(function (ok) { setTimeout(ok, d); }).then(go);
+        }
+        return res;
+      });
+    }
+    return go();
+  }
+
   function nextBatch() {
     if (!queue.length) return null;
     var h = queue[0], items = [];
@@ -200,7 +217,7 @@
   }
 
   function join(code, num, nick, cb) {
-    post({ action: 'join', code: code, num: num, nick: nick, lesson: lesson }).then(function (res) {
+    postRetry({ action: 'join', code: code, num: num, nick: nick, lesson: lesson }, 4).then(function (res) {
       try { cb(res); } catch (e) {}
     });
   }
@@ -449,8 +466,8 @@
         if (profile.tok) note = '☁️ 자동으로 저장돼요.';
         render();
       };
-      post({ action: 'login', code: code, num: num, nick: nick, lesson: lesson }).then(function (res) {
-        goBtn.disabled = false; goBtn.textContent = '참여';
+      postRetry({ action: 'login', code: code, num: num, nick: nick, lesson: lesson }, 4, function (k, t) { goBtn.textContent = '연결 중… (' + k + '/' + t + ')'; msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }).then(function (res) {
+        goBtn.disabled = false; goBtn.textContent = '참여'; msg.textContent = '';
         if (res.ok) {
           var me = code + '|' + num, owner = lsRaw(OWNER_KEY), local = collect();
           if (res.save) { done(res, owner === me ? 'merge' : 'server'); return; }
@@ -466,7 +483,7 @@
           n.onclick = function () { ask.style.display = 'none'; done(res, 'fresh'); };
           bs.appendChild(y); bs.appendChild(n); ask.appendChild(bs);
         } else if (res.error === 'network') {
-          msg.textContent = '연결이 안 돼요. 인터넷을 확인하거나, 혼자 하기로 계속해도 돼요.';
+          goBtn.textContent = '다시 눌러 참여'; msg.textContent = '연결이 안 돼요. 「다시 눌러 참여」를 눌러 보세요. 계속 안 되면 혼자 하기로 해도 돼요.';
         } else if ((res.error === 'bad' && /알 수 없는|비밀번호/.test(String(res.msg || ''))) || res.error === 'pin' || res.error === 'locked') {
           // 서버가 아직 예전 판이면 저장 없이 참여만 해요
           join(code, num, nick, function (r2) {
@@ -474,6 +491,7 @@
             else msg.textContent = r2.msg || '참여하지 못했어요. 반 코드를 다시 확인해 주세요.';
           });
         } else {
+          if (res.error === 'busy' || res.error === 'server') goBtn.textContent = '다시 눌러 참여';
           msg.textContent = res.msg || '참여하지 못했어요. 반 코드를 다시 확인해 주세요.';
         }
       });
@@ -540,7 +558,7 @@
   // 저장용 표(token)를 조용히 받아 와요: 비밀번호가 없어져서 반 코드 + 번호만으로 돼요
   function relogin(p) {
     try {
-      post({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }).then(function (res) {
+      postRetry({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }, 4).then(function (res) {
         syncing = false;
         if (profile !== p || !res.ok || typeof res.token !== 'string' || !res.token) return;
         p.tok = res.token; lsSet(PROFILE_KEY, p);
@@ -593,7 +611,7 @@
       if (profile) syncing = true;
       if (profile && profile.tok) {
         var p2 = profile;
-        post({ action: 'load', code: p2.code, num: p2.num, token: p2.tok }).then(function (res) {
+        postRetry({ action: 'load', code: p2.code, num: p2.num, token: p2.tok }, 4).then(function (res) {
           if (res.error !== 'auth' || profile !== p2) syncing = false;
           if (profile !== p2) return;
           if (res.ok) {
@@ -621,6 +639,26 @@
     syncing: function () { return syncing; },
     pending: function () { return queue.length; },
     saving: function () { return !!(endpoint && profile && profile.tok); },
-    saveNow: function () { pushSave(true); }
+    saveNow: function () { pushSave(true); },
+    /** 이 단원 기록만 지워요(다른 단원·보석·꾸미기는 그대로). 서버 저장에서도 이 단원을 빼서 올리고, 끝나면 cb */
+    resetLesson: function (n, cb) {
+      var done = false, fin = function () { if (!done) { done = true; try { cb && cb(); } catch (e) {} } };
+      setTimeout(fin, 9000);
+      try {
+        lsSet('english3d_l' + n + '_v1', null); lsSet('english3d_l' + n + '_v1_rv', null);
+        if (remote && remote.L) { remote = JSON.parse(JSON.stringify(remote)); delete remote.L[n]; }
+        if (!endpoint || !profile) { fin(); return; }
+        var left = 1;
+        var one = function () { if (--left <= 0) fin(); };
+        // 선생님 화면의 이 학생 기록도 0으로 맞춰요 (서버가 reset 종류는 받지 않아서 state 로 보내요)
+        var p = profile, ev = makeEvent('state', { stage: 0, stars: 0, correct: 0, tries: 0, best: 0 });
+        left++; post({ action: 'events', code: p.code, num: p.num, nick: p.nick, lesson: lesson, events: [ev] }).then(one, one);
+        if (p.tok) {
+          var b = mergeBlob(collect(), remote); lastPushed = sigOf(b);
+          left++; post({ action: 'save', code: p.code, num: p.num, token: p.tok, data: b }).then(function (res) { if (res.ok) remote = b; one(); }, one);
+        }
+        one();
+      } catch (e) { fin(); }
+    }
   };
 })();

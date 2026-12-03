@@ -167,7 +167,7 @@
       clearTimeout(watchTo);
       watchTo = setTimeout(function () { checkRelays(my); }, 12000);
       setTimeout(function () { if (my === gen) beat(true); }, 20000);
-    }).catch(function () { if (my === gen) { connecting = false; nextStrategy(); } });
+    }).catch(function () { if (my === gen) { connecting = false; if (++loadFails < 2) retrySame(2500); else { loadFails = 0; nextStrategy(); } } });
   }
   function leave() {
     gen++; connecting = false;
@@ -177,12 +177,21 @@
     followId = null;
     if (r) { try { var p = r.leave(); if (p && p.catch) p.catch(noop); } catch (e) {} }
   }
+  // 같은 길로 조금 뒤 다시 들어가요. 학생마다 다른 길로 흩어지면 서로 다른 망이라 영영 못 만나서, 길 바꾸기는 정말 막힌 때만 해요
+  var loadFails = 0, relayFails = 0;
+  function retrySame(ms) {
+    var s = stratI; leave(); stratI = s; setStatus('wait');
+    retryTo = setTimeout(function () { if (!room) connect(); }, ms + Math.random() * 2500);
+  }
+  function relayProblem() {
+    if (++relayFails < 3) retrySame(3000 * relayFails); else { relayFails = 0; nextStrategy(); }
+  }
   function nextStrategy() {
     leave();
     stratI++;
     if (stratI >= STRATS.length) {
       stratI = 0; setStatus('solo');
-      retryTo = setTimeout(function () { if (!room) connect(); }, 120000);
+      retryTo = setTimeout(function () { if (!room) connect(); }, 30000 + Math.random() * 15000);
     } else connect();
   }
   function checkRelays(my) {
@@ -192,16 +201,17 @@
     try {
       if (T && T.getRelaySockets) { var s = T.getRelaySockets(); open = 0; Object.keys(s).forEach(function (u) { if (s[u] && s[u].readyState === 1) open++; }); }
     } catch (e) {}
-    if (open === 0) nextStrategy(); else setStatus('on');
+    if (open === 0) relayProblem(); else setStatus('on');
   }
 
+  var relayTimer = null;
   function wire(r, my) {
     try {
       r.onError(function (err) {
         if (my !== gen) return;
         var code = err && err.code;
         if (code === 'peer-connect-failed') heal.fail++;
-        if (code === 'relay-failed' && !peerList().length) nextStrategy();
+        if (code === 'relay-failed' && !peerList().length) { if (!relayTimer) relayTimer = setTimeout(function () { relayTimer = null; if (my === gen && !peerList().length) relayProblem(); }, 6000); }
         else if (code === 'room-full' && !peerList().length) { setStatus('full'); toast('👥 지금은 우리 반 방이 꽉 찼어요(' + MAX + '명). 혼자 하기로 계속해요.', 3500); }
       });
       ust = r.makeUserState('me', null);
@@ -951,7 +961,7 @@
 
 
   // ------------------------------------------------------------ 혼자 떨어지지 않게 (서버에 연결 상태 알리기 + 다시 붙기)
-  var heal = { fail: 0, lastJoin: 0, lastBeat: 0, aloneSince: 0, tries: 0, nextTry: 0, others: [], blocked: false, busy: false };
+  var heal = { fail: 0, lastJoin: 0, lastBeat: 0, aloneSince: 0, tries: 0, nextTry: 0, others: [], blocked: false, busy: false, presFail: 0, soloTries: 0, soloNext: 0 };
   var HEAL_BEAT = 30000;
   function endpoint() { try { return String((window.NET_CONFIG && window.NET_CONFIG.endpoint) || ''); } catch (e) { return ''; } }
   function beat(force) {
@@ -960,10 +970,12 @@
     if (devMp && !qs.has('mpserver')) return; // 개발용 접속(가짜 반 코드)은 서버에 알리지 않아요
     heal.lastBeat = now; heal.busy = true;
     var body = { action: 'presence', code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: status };
-    fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' })
+    var ctrl = null, to = null;
+    try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000); } catch (e) {} // 응답이 안 오면 멈춘 채로 두지 않아요
+    fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { return r.json(); })
-      .then(function (res) { heal.busy = false; if (res && res.ok) takeName(body, res.fixed); if (res && res.ok && Array.isArray(res.others)) { heal.others = res.others.filter(function (o) { return o && o.age <= 90; }); healCheck(); } })
-      .catch(function () { heal.busy = false; });
+      .then(function (res) { clearTimeout(to); heal.busy = false; if (res && res.ok) { heal.presFail = 0; takeName(body, res.fixed); } else { heal.presFail++; healCheck(); } if (res && res.ok && Array.isArray(res.others)) { heal.others = res.others.filter(function (o) { return o && o.age <= 90; }); healCheck(); } })
+      .catch(function () { clearTimeout(to); heal.busy = false; heal.presFail++; healCheck(); });
   }
   // 선생님이 이름을 바꿨으면 내 이름도 바꿔요 (친구 화면에는 pushState 가 1초 안에 알려요)
   function takeName(body, name) {
@@ -975,7 +987,18 @@
   function healCheck() {
     if (!me || !G.started || connecting) return;
     var now = Date.now(), live = liveList().length, others = heal.others;
-    if (live > 0 || !others.length) { heal.aloneSince = 0; if (live > 0) { heal.tries = 0; heal.blocked = false; } return; }
+    if (live > 0) { heal.aloneSince = 0; heal.tries = 0; heal.blocked = false; heal.soloTries = 0; return; }
+    if (!others.length) {
+      // 서버가 친구 목록을 못 알려 주는 중(바쁨)이면, 친구가 있는지 몰라도 같은 길로 가끔 다시 들어가 봐요
+      if (heal.presFail >= 2 && room) {
+        if (!heal.aloneSince) heal.aloneSince = now;
+        if (now - heal.lastJoin >= 35000 && now - heal.aloneSince >= 30000 && now >= heal.soloNext) {
+          heal.soloTries++; heal.soloNext = now + (heal.soloTries < 4 ? 45000 : 180000) + Math.random() * 10000;
+          var s0 = stratI; leave(); stratI = s0; status = 'off'; connect();
+        }
+      } else heal.aloneSince = 0;
+      return;
+    }
     // 친구가 접속해 있는데 나는 0명
     if (!heal.aloneSince) heal.aloneSince = now;
     if (now - heal.lastJoin < 35000 || now - heal.aloneSince < 25000 || now < heal.nextTry) return;

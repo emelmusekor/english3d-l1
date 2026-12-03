@@ -208,6 +208,7 @@
   };
   var REFRESH_MS = 20000;
   var ACTIVE_MS = 5 * 60 * 1000;
+  var STUCK = {}, STUCK_MS = 5 * 60 * 1000;
 
   var $ = function (id) { return document.getElementById(id); };
   var show = function (id, on) { $(id).classList.toggle('d-hide', !on); };
@@ -464,11 +465,15 @@
       var rev = s.reviews == null ? '' : '<span title="복습한 횟수' + (s.wrap ? ' · 단원 마무리 복습 완료' : '') + '">' + s.reviews + '회' + (s.wrap ? ' <b class="d-ok">✓</b>' : '') + '</span>';
       var on = now - s.lastSeen <= ACTIVE_MS;
       var key = lesson + '|' + s.num;
+      // 이 화면을 열어 둔 동안 같은 미션·같은 정답 수로 5분 넘게 머물면 '진도 멈춤'으로 보여 줘요 (서버 자료는 그대로 써요)
+      var sg = s.stage + '|' + s.correct, sk = STUCK[key];
+      if (!sk || sk.sg !== sg) sk = STUCK[key] = { sg: sg, since: now };
+      var stuckMin = on && s.stage < 6 && now - sk.since >= STUCK_MS ? Math.floor((now - sk.since) / 60000) : 0;
       var tr = '<tr>' +
         '<td>' + s.num + '</td>' +
         '<td class="nm"><button type="button" class="d-nick" data-card="' + esc(key) + '">' + esc(s.nick) + '</button>' + (s.card ? ' 📝' : '') +
         '<button type="button" class="d-edit" data-rename="' + s.num + '" data-nick="' + esc(s.nick) + '" title="이름 바꾸기" aria-label="' + s.num + '번 이름 바꾸기">✏️</button></td>' +
-        '<td>' + esc(stageText(lesson, s.stage)) + '</td>' +
+        '<td>' + esc(stageText(lesson, s.stage)) + (stuckMin ? ' <span class="d-low" title="이 화면을 연 뒤 같은 미션에서 진행이 없어요">⏸ ' + stuckMin + '분째 멈춤</span>' : '') + '</td>' +
         '<td>⭐ ' + s.stars + '</td>' +
         '<td>' + acc + '</td>' +
         '<td class="c-rev">' + rev + '</td>' +
