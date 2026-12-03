@@ -565,7 +565,7 @@ body.game #title .panel>#btnStart.restart.arm{color:#ffd8d8;border-color:#ff8787
 @keyframes armPulse{50%{box-shadow:0 0 0 4px rgba(255,135,135,.18)}}
 body.game #title .links{order:8;margin-top:14px;font-size:13px;letter-spacing:.16em}
 /* 우리 반으로 참여하기 (net.js): 밤빛 카드에 맞춰요 */
-body.game #title .net-box{order:7;color:var(--cream);margin:16px 0 2px;max-width:none;flex:0 0 100%}
+body.game #title .net-box{order:5;color:var(--cream);margin:16px 0 6px;max-width:none;flex:0 0 100%}
 body.game #title .net-box>*{max-width:520px;margin-left:auto;margin-right:auto}
 body.game #title .net-open{background:rgba(42,157,143,.12);border:1.5px dashed rgba(99,211,196,.6);color:#c3f0e8;font-family:var(--serif);font-weight:700;font-size:15px;border-radius:999px;padding:9px 14px}
 body.game #title .net-open:hover{background:rgba(42,157,143,.22)}
@@ -574,6 +574,8 @@ body.game #title .net-box input{background:rgba(255,255,255,.08);color:var(--cre
 body.game #title .net-btns button.net-ghost{background:rgba(255,255,255,.1);color:var(--cream)}
 body.game #title .net-hint{color:var(--cream2)}
 body.game #title .net-msg{color:#ffa8a8}
+body.game #title .net-ask{background:#fff8e6;color:#3a2608}
+body.game #title .net-ask .net-btns button.net-ghost{background:#e2e8f0;color:#1d3557}
 body.game #title .net-msg.net-good{color:#63d3c4}
 body.game #title .net-joined{background:rgba(42,157,143,.14);color:var(--cream)}
 body.game #title .net-joined b{color:#63d3c4}

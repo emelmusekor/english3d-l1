@@ -11,6 +11,15 @@
   .d-ok{color:#2b8a3e}
   .wrap{max-width:1320px}
   .d-hide{display:none!important}
+  .d-wide{grid-column:1/-1}
+  .d-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+  .d-filter select,.d-filter input{font-family:inherit;font-size:16px;padding:6px 10px;border-radius:10px;border:2px solid #cbd5e1;color:var(--ink)}
+  .d-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:10px}
+  .d-roster div{background:#f4f7fa;border-radius:10px;padding:5px 8px;font-size:16px;display:flex;align-items:center;gap:4px}
+  .d-roster b{font-family:'Jua',sans-serif;color:var(--teal);min-width:1.6em}
+  .d-roster span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  textarea#rText{width:100%;box-sizing:border-box;font-family:inherit;font-size:17px;padding:9px 11px;border-radius:12px;border:2px solid #cbd5e1;color:var(--ink);min-height:110px}
+  .d-rest{opacity:.75}
   .d-edit{background:none;border:0;padding:2px 6px;font-size:15px;cursor:pointer;border-radius:8px}
   .d-edit:hover{background:#eef2f6}
   table.d-tbl td.nm{white-space:normal;min-width:110px}
@@ -135,6 +144,25 @@
         <p class="d-sub">PIN을 잊었다면: 서버 구글 시트를 열고 위쪽 메뉴 <b>🎮 영어 3D 게임 → 반 지우기</b>로 지울 수 있어요(시트 주인만).</p>
       </form>
     </div>
+    <div class="sec d-wide" id="adminSec">
+      <h2>🗂 내 반 목록 (관리자)</h2>
+      <p class="d-sub">발급된 반 코드와 반을 모두 봐요. 관리자 비밀번호는 구글 시트 메뉴 <b>🎮 영어 3D 게임 → 관리자 비밀번호 정하기</b>에서 정해요. 반 PIN 은 저장할 때 알아볼 수 없게 바뀌어서 보여 줄 수 없고, 대신 <b>PIN 다시 정하기</b>를 할 수 있어요. 60일 넘게 쓰지 않은 반은 <b>쉬는 반</b>으로 접어 두고(지우지 않아요), 다시 쓰면 저절로 돌아와요.</p>
+      <form class="d-form" id="fAdmin" autocomplete="off" style="max-width:420px">
+        <label for="aPin">관리자 비밀번호</label>
+        <input type="password" id="aPin" maxlength="32" placeholder="••••••••">
+        <button class="d-btn alt" id="aGo" type="submit">반 목록 보기</button>
+      </form>
+      <div class="d-msg" id="aMsg"></div>
+      <div id="aBox" class="d-hide">
+        <div class="d-sub" id="aNear"></div>
+        <div class="d-filter">
+          <label>학년 <select id="aGrade"><option value="">전체</option><option value="4">4학년</option><option value="6">6학년</option><option value="0">학년 모름</option></select></label>
+          <input type="text" id="aQ" placeholder="반 코드·이름 찾기">
+          <button class="d-btn ghost small" id="aRest" type="button"></button>
+        </div>
+        <div class="tblwrap"><table class="d-tbl" id="aTbl"></table></div>
+      </div>
+    </div>
   </div>
 
   <!-- 방금 만든 반 -->
@@ -142,7 +170,8 @@
     <h2>🎉 반을 만들었어요!</h2>
     <p><b id="mName"></b> 반 코드예요. 학생들에게 알려 주세요.</p>
     <div><span class="d-bigcode" id="mCode"></span><button class="d-btn ghost small d-copy" id="mCopy" type="button">📋 복사</button></div>
-    <p class="d-sub">학생은 게임 시작 화면의 <b>🏫 우리 반으로 참여하기</b>를 눌러 반 코드·번호·이름을 적어요.</p>
+    <p class="d-sub" id="mNote"></p>
+    <p class="d-sub">학생은 게임 시작 화면에서 <b>반 코드와 번호</b>로 참여해야 시작할 수 있어요. 반을 연 뒤 <b>📋 우리 반 명단</b>을 먼저 등록하면 번호만 고르면 이름이 자동으로 나와요.</p>
     <p class="d-sub">바로 들어가는 주소: <span id="mLink"></span> <button class="d-btn ghost small" id="mLinkCopy" type="button">📋 주소 복사</button></p>
     <button class="d-btn alt" id="mOpen" type="button">이 반 현황 보기</button>
   </div>
@@ -179,6 +208,16 @@
       <div class="tblwrap"><table class="d-tbl" id="tbl"></table></div>
     </div>
 
+    <div class="sec d-hide" id="rosterSec">
+      <h2>📋 우리 반 명단</h2>
+      <p class="d-sub">엑셀에서 <b>번호 이름</b> 줄을 복사해 아래에 붙여 넣으세요. (탭·공백·쉼표 모두 돼요. 이름만 있으면 위에서부터 1번, 2번…) 등록하면 학생은 반 코드와 번호만 고르고, 이름은 여기서 자동으로 나와요. 이름을 고치면 학생 화면과 함께 하기 친구들에게도 곧 바뀌어요.</p>
+      <textarea id="rText" placeholder="1 김민준&#10;2 이서연&#10;3 박지호"></textarea>
+      <button class="d-btn alt" id="rGo" type="button">명단 등록 (지금 명단을 바꿔요)</button>
+      <button class="d-btn ghost" id="rClear" type="button">명단 모두 지우기</button>
+      <div class="d-msg" id="rMsg"></div>
+      <div class="d-roster" id="rList"></div>
+    </div>
+
     <div class="sec">
       <h2>🛠 반 관리</h2>
       <p class="d-sub">반을 닫으면 새 학생이 들어오지 못하고 기록도 더 받지 않아요.</p>
@@ -201,6 +240,8 @@
   var EP = '';
   try { EP = String((window.NET_CONFIG && window.NET_CONFIG.endpoint) || '').trim(); } catch (e) {}
   var KEY = 'english3d_teacher';
+  var GRADE = 6;
+  var AKEY = 'english3d_admin';
   var LESSONS = { L1: 'Lesson 1', L2: 'Lesson 2', L3: 'Lesson 3', L4: 'Lesson 4', L5: 'Lesson 5', L6: 'Lesson 6', L7: 'Lesson 7', L8: 'Lesson 8', L9: 'Lesson 9', L10: 'Lesson 10', L11: 'Lesson 11', L12: 'Lesson 12', L13: '🎢 롯데월드 안전교육' };
   var STAGE_NAMES = {
     L1: ['새 친구를 만나요', '교실을 찾아 줘요', '동아리 축제', '문장 블록', '세계 어린이 모임', '나를 소개해요'],
@@ -231,6 +272,8 @@
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, error: 'network', msg: '서버에 연결하지 못했어요. 인터넷과 설정 주소를 확인해 주세요.' }; });
   }
+  function authOf(s) { return s && s.admin ? { adminPin: s.admin } : { pin: s && s.pin }; }
+  function api(s, body) { return call(Object.assign({ code: s.code }, authOf(s), body)); }
   function msg(id, text, good) { var m = $(id); m.textContent = text || ''; m.className = 'd-msg' + (good ? ' good' : ''); }
   // ---------------------------------------------------------- 이 기기에서 만든 반 (반 코드와 이름만 기억해요. PIN 은 저장하지 않아요)
   var MINE = 'english3d_myclasses';
@@ -254,12 +297,12 @@
       row.appendChild(o); row.appendChild(d); row.appendChild(f); box.appendChild(row);
     });
   }
-  function deleteClassFlow(code, pin, msgId, done) {
+  function deleteClassFlow(code, pin, msgId, done, admin) {
     var want = code + ' 삭제';
     var typed = prompt('⚠️ 반 코드 ' + code + ' 자체가 없어져요. 이 코드로는 반을 다시 열 수 없어요.\n학생 기록과 이어하기 저장도 모두 사라지고, 되돌릴 수 없어요.\n(활동 기록만 지우려면 취소 → 반을 열고 「활동 기록만 지우기」)\n\n정말 삭제하려면  ' + want + '  라고 적어 주세요.');
     if (typed == null) return;
     if (typed.replace(/\s+/g, '').toUpperCase() !== code + '삭제') { msg(msgId, '「' + want + '」라고 적지 않아서 삭제하지 않았어요.'); return; }
-    call({ action: 'deleteClass', code: code, pin: pin }).then(function (res) {
+    call(Object.assign({ action: 'deleteClass', code: code }, admin ? { adminPin: admin } : { pin: pin })).then(function (res) {
       if (!res.ok) { msg(msgId, res.msg || '지우지 못했어요.'); return; }
       mineDrop(code);
       try { var s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.code === code) localStorage.removeItem(KEY); var s2 = JSON.parse(sessionStorage.getItem(KEY) || 'null'); if (s2 && s2.code === code) sessionStorage.removeItem(KEY); } catch (e) {}
@@ -274,7 +317,7 @@
   function saveSess(s, remember) {
     try {
       sessionStorage.setItem(KEY, JSON.stringify(s));
-      if (remember) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY);
+      if (remember && !s.admin) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY);
     } catch (e) {}
   }
   function clearSess() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch (e) {} }
@@ -295,7 +338,7 @@
   };
 
   function open(s, remember, cb) {
-    call({ action: 'dashboard', code: s.code, pin: s.pin }).then(function (res) {
+    api(s, { action: 'dashboard' }).then(function (res) {
       if (!res.ok) { cb && cb(false, res); return; }
       sess = s; saveSess(s, remember);
       data = res; fetchedAt = Date.now();
@@ -303,7 +346,7 @@
       if (!res.lessons[lesson] && ls.length) {
         lesson = ls.sort(function (a, b) { return res.lessons[b].students.length - res.lessons[a].students.length; })[0];
       }
-      show('login', false); show('made', false); show('board', true); try { if (res && res.cls) mineAdd(res.cls.code, res.cls.name); } catch (e) {}
+      show('login', false); show('made', false); show('board', true); try { if (res && res.cls && !s.admin) mineAdd(res.cls.code, res.cls.name); } catch (e) {}
       render();
       startTimer();
       cb && cb(true, res);
@@ -319,12 +362,13 @@
     if (pin !== $('nPin2').value.trim()) return msg('nMsg', '두 PIN이 달라요. 다시 적어 주세요.');
     if (/^(\d)\1+$/.test(pin) || '0123456789012345'.indexOf(pin) >= 0 || '9876543210987654'.indexOf(pin) >= 0) return msg('nMsg', '너무 쉬운 PIN이에요. 다른 숫자로 정해 주세요.');
     $('nGo').disabled = true; msg('nMsg', '만드는 중…', true);
-    call({ action: 'createClass', name: name, pin: pin }).then(function (res) {
+    call({ action: 'createClass', name: name, pin: pin, grade: GRADE }).then(function (res) {
       $('nGo').disabled = false;
       if (!res.ok) return msg('nMsg', res.msg || '만들지 못했어요.');
       msg('nMsg', '');
       $('nPin').value = ''; $('nPin2').value = '';
       $('mName').textContent = res.name; $('mCode').textContent = res.code; mineAdd(res.code, res.name);
+      $('mNote').textContent = res.name !== name ? '같은 이름의 반이 이미 있어서 뒤에 연도와 순번을 붙였어요. (반 이름은 나중에 구분하기 쉬워요)' : '';
       var link = studentLink(res.code, 'L1');
       $('mLink').textContent = link;
       $('mCopy').onclick = function () { copy(res.code, this); };
@@ -349,7 +393,7 @@
   function refresh() {
     if (!sess || busy) return;
     busy = true;
-    call({ action: 'dashboard', code: sess.code, pin: sess.pin }).then(function (res) {
+    api(sess, { action: 'dashboard' }).then(function (res) {
       busy = false;
       if (res.ok) { data = res; fetchedAt = Date.now(); msg('bMsg', ''); render(); return; }
       if (res.error === 'pin' || res.error === 'noclass' || res.error === 'locked') { logout(res.msg); return; }
@@ -366,6 +410,7 @@
     clearInterval(timer); sess = null; data = null; clearSess();
     show('board', false); show('login', true);
     msg('oMsg', text || '');
+    if (adm.pin) adminLoad(adm.pin, true);
   }
 
   // ---------------------------------------------------------- 그리기
@@ -429,6 +474,7 @@
       : '<div class="d-empty">아직 틀린 문제가 없어요.</div>';
 
     renderTable(D.students, now);
+    renderRoster();
   }
 
   var COLS = [
@@ -508,7 +554,7 @@
       name = name.replace(/[<>]/g, '').trim().slice(0, 12);
       if (!name) { msg('bMsg', '이름이 비어 있어서 바꾸지 않았어요.'); return; }
       rb.disabled = true;
-      call({ action: 'rename', code: sess.code, pin: sess.pin, num: rn, nick: name }).then(function (res) {
+      api(sess, { action: 'rename', num: rn, nick: name }).then(function (res) {
         rb.disabled = false;
         if (!res.ok) { msg('bMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 다시 해 주세요.' : res.msg || '이름을 바꾸지 못했어요.'); return; }
         if (data) Object.keys(data.lessons).forEach(function (L) { data.lessons[L].students.forEach(function (s) { if (s.num === rn) s.nick = res.nick; }); });
@@ -522,7 +568,7 @@
       var num = kb.getAttribute('data-kick');
       if (!confirm(num + '번 학생의 ' + (LESSONS[lesson] || lesson) + ' 기록을 지울까요?\n(학생이 다시 게임을 하면 새로 쌓여요)')) return;
       kb.disabled = true;
-      call({ action: 'kick', code: sess.code, pin: sess.pin, num: Number(num), lesson: lesson }).then(function (res) {
+      api(sess, { action: 'kick', num: Number(num), lesson: lesson }).then(function (res) {
         if (!res.ok) msg('bMsg', res.msg || '지우지 못했어요.');
         refresh();
       });
@@ -537,13 +583,13 @@
     box.innerHTML = Object.keys(LESSONS).map(function (L) {
       var u = studentLink(data.cls.code, L);
       return '<div>' + esc(LESSONS[L]) + ': <a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u) + '</a></div>';
-    }).join('') + '<div>주소로 들어가면 반 코드가 미리 들어가 있어요. 학생은 번호와 이름만 적으면 돼요.</div>';
+    }).join('') + '<div>주소로 들어가면 반 코드가 미리 들어가 있어요. 학생은 번호만 고르면 돼요. (명단이 없으면 이름도 적어요)</div>';
     show('bLinkBox', true);
   };
   $('bToggle').onclick = function () {
     var to = !data.cls.open;
     if (!to && !confirm('반을 닫을까요? 학생 기록을 더 받지 않아요.')) return;
-    call({ action: 'setOpen', code: sess.code, pin: sess.pin, open: to }).then(function (res) {
+    api(sess, { action: 'setOpen', open: to }).then(function (res) {
       if (!res.ok) msg('bMsg', res.msg || '바꾸지 못했어요.');
       refresh();
     });
@@ -553,7 +599,7 @@
     if (!s || !data) return;
     if (!confirm(data.cls.name + ' (' + s.code + ') 반의 모든 단원 활동 기록을 지울까요?\n\n그대로: 반 코드 · PIN · 학생 이어하기\n지움: 현황 표의 기록(별·정답률·글쓰기 등)\n\n지운 기록은 되살릴 수 없어요.')) return;
     b.disabled = true; msg('cMsg', '지우는 중…', true);
-    call({ action: 'clearRecords', code: s.code, pin: s.pin }).then(function (res) {
+    api(s, { action: 'clearRecords' }).then(function (res) {
       b.disabled = false;
       if (!res.ok) { msg('cMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 다시 눌러 주세요. (아무것도 지우지 않았어요)' : res.msg || '지우지 못했어요.'); return; }
       openCards = {};
@@ -563,7 +609,7 @@
   };
   $('bDelete').onclick = function () {
     var code = sess.code;
-    deleteClassFlow(code, sess.pin, 'bMsg', function () { logout('반을 지웠어요.'); msg('oMsg', code + ' 반을 지웠어요.', true); });
+    deleteClassFlow(code, sess.pin, 'bMsg', function () { logout('반을 지웠어요.'); msg('oMsg', code + ' 반을 지웠어요.', true); }, sess.admin);
   };
   $('fDel').onsubmit = function (ev) {
     ev.preventDefault();
@@ -576,6 +622,145 @@
     return false;
   };
   mineDraw();
+
+  // ---------------------------------------------------------- 선생님 명단
+  function parseRoster(text) {
+    var lines = String(text || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var re = /^(\d{1,2})\s*(?:번|[.)\]:-])?[\s,\t]*(.*)$/;
+    var anyNum = lines.some(function (l) { return re.test(l) && re.exec(l)[2]; });
+    var map = {}, skipped = 0;
+    lines.forEach(function (l, i) {
+      var num, name;
+      if (anyNum) { var m = re.exec(l); if (!m || !m[2]) { skipped++; return; } num = +m[1]; name = m[2]; }
+      else { num = i + 1; name = l; }
+      name = name.split(/[\t,]/)[0].replace(/[<>]/g, '').trim().slice(0, 12);
+      if (!(num >= 1 && num <= 99) || !name) { skipped++; return; }
+      map[num] = name;
+    });
+    return { map: map, skipped: skipped };
+  }
+  function rosterList(map) { return Object.keys(map).map(Number).sort(function (a, b) { return a - b; }).map(function (n) { return { num: n, nick: map[n] }; }); }
+  function saveRoster(map, okText) {
+    msg('rMsg', '저장하는 중…', true);
+    return api(sess, { action: 'setRoster', list: rosterList(map) }).then(function (res) {
+      if (!res.ok) { msg('rMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 다시 해 주세요.' : res.msg || '저장하지 못했어요.'); return false; }
+      if (data) {
+        data.roster = res.roster || {};
+        Object.keys(data.lessons).forEach(function (L) { data.lessons[L].students.forEach(function (s) { if (data.roster[s.num]) s.nick = data.roster[s.num]; }); });
+      }
+      render(); msg('rMsg', okText(res), true);
+      return true;
+    });
+  }
+  function renderRoster() {
+    var on = data && data.roster !== undefined; // 서버가 예전 판이면 명단 칸을 숨겨요
+    show('rosterSec', !!on);
+    if (!on) return;
+    var box = $('rList'), r = data.roster, nums = Object.keys(r).map(Number).sort(function (a, b) { return a - b; });
+    box.innerHTML = nums.length ? nums.map(function (n) {
+      return '<div><b>' + n + '</b><span title="' + esc(r[n]) + '">' + esc(r[n]) + '</span><button type="button" class="d-edit" data-redit="' + n + '" aria-label="' + n + '번 이름 고치기">✏️</button><button type="button" class="d-edit" data-rdel="' + n + '" aria-label="' + n + '번 명단에서 빼기">✖</button></div>';
+    }).join('') : '<span class="d-sub">아직 명단이 없어요. 위 칸에 붙여 넣어 등록하세요. (명단이 없으면 학생이 이름을 직접 적어요)</span>';
+    $('rClear').style.display = nums.length ? '' : 'none';
+  }
+  $('rGo').onclick = function () {
+    var p = parseRoster($('rText').value), n = Object.keys(p.map).length;
+    if (!n) { msg('rMsg', '등록할 줄이 없어요. 「1 김민준」처럼 번호와 이름을 붙여 넣어 주세요.'); return; }
+    var have = Object.keys(data.roster || {}).length;
+    if (have && !confirm('지금 명단 ' + have + '명을 새 명단 ' + n + '명으로 바꿔요. 계속할까요?')) return;
+    saveRoster(p.map, function () { return n + '명 등록했어요.' + (p.skipped ? ' (읽지 못한 ' + p.skipped + '줄은 건너뛰었어요)' : '') + ' 학생 화면의 이름은 곧 바뀌어요.'; }).then(function (ok) { if (ok) { $('rText').value = ''; refresh(); } });
+  };
+  $('rClear').onclick = function () {
+    if (!confirm('명단을 모두 지울까요? 학생들은 다시 이름을 직접 적게 돼요. (이미 쓰던 이름은 그대로 남아요)')) return;
+    saveRoster({}, function () { return '명단을 지웠어요.'; });
+  };
+  $('rList').onclick = function (e) {
+    var eb = e.target.closest('[data-redit]'), db = e.target.closest('[data-rdel]');
+    var map = Object.assign({}, data.roster || {});
+    if (eb) {
+      var n = eb.getAttribute('data-redit'), name = prompt(n + '번 학생의 이름을 적어 주세요. (12자까지)', map[n]);
+      if (name == null) return;
+      name = name.replace(/[<>]/g, '').trim().slice(0, 12);
+      if (!name) { msg('rMsg', '이름이 비어 있어서 바꾸지 않았어요.'); return; }
+      map[n] = name; saveRoster(map, function () { return n + '번 이름을 「' + name + '」(으)로 바꿨어요. 학생 화면에는 곧 바뀌어요.'; }).then(function () { refresh(); });
+    } else if (db) {
+      var d = db.getAttribute('data-rdel');
+      if (!confirm(d + '번 ' + map[d] + ' 을(를) 명단에서 뺄까요?')) return;
+      delete map[d]; saveRoster(map, function () { return d + '번을 명단에서 뺐어요.'; });
+    }
+  };
+
+  // ---------------------------------------------------------- 내 반 목록 (관리자 비밀번호)
+  var adm = { pin: '', res: null, rest: false };
+  function dayText(t) { if (!t) return '-'; var d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function agoAt(t, now) {
+    if (!t) return '-';
+    var sec = Math.max(0, Math.round((now - t) / 1000));
+    if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + '분 전';
+    if (sec < 86400) return Math.floor(sec / 3600) + '시간 전';
+    return Math.floor(sec / 86400) + '일 전';
+  }
+  function adminLoad(pin, quiet) {
+    if (!quiet) { $('aGo').disabled = true; msg('aMsg', '불러오는 중…', true); }
+    call({ action: 'classList', adminPin: pin }).then(function (res) {
+      $('aGo').disabled = false;
+      if (!res.ok) {
+        adm.pin = ''; adm.res = null; show('aBox', false); try { sessionStorage.removeItem(AKEY); } catch (e) {}
+        if (!quiet) msg('aMsg', res.error === 'bad' ? '서버가 아직 예전 버전이에요. Apps Script 를 새 버전으로 배포한 뒤 쓸 수 있어요.' : res.msg || '불러오지 못했어요.');
+        return;
+      }
+      adm.pin = pin; adm.res = res; msg('aMsg', ''); $('aPin').value = '';
+      try { sessionStorage.setItem(AKEY, pin); } catch (e) {}
+      adminDraw();
+    });
+  }
+  function adminDraw() {
+    var res = adm.res; if (!res) return;
+    show('aBox', true);
+    var g = $('aGrade').value, q = $('aQ').value.trim().toUpperCase();
+    var all = res.classes.filter(function (c) {
+      if (g === '0' ? c.grade : g && c.grade !== g) return false;
+      return !q || c.code.indexOf(q) >= 0 || c.name.toUpperCase().indexOf(q) >= 0;
+    });
+    var active = all.filter(function (c) { return !c.dormant; }), rest = all.filter(function (c) { return c.dormant; });
+    $('aNear').innerHTML = '전체 반 ' + res.count + '개 / 한도 ' + res.max + '개 · 쉬는 반 ' + res.dormant + '개' +
+      (res.near ? ' <b class="d-low">· 한도에 가까워요. 쉬는 반을 지우면 자리가 나요. (구글 시트 메뉴 → 오래 쓰지 않은 반 정리)</b>' : '');
+    $('aRest').textContent = adm.rest ? '쉬는 반 접기' : '쉬는 반 ' + rest.length + '개 펼치기';
+    $('aRest').style.display = rest.length ? '' : 'none';
+    var rows = active.concat(adm.rest ? rest : []).sort(function (a, b) { return (b.last || b.created) - (a.last || a.created); });
+    var head = '<tr><th class="nosort">반 코드</th><th class="nosort">반 이름</th><th class="nosort">학년</th><th class="nosort">만든 날</th><th class="nosort">학생</th><th class="nosort">마지막 접속</th><th class="nosort"></th></tr>';
+    $('aTbl').innerHTML = head + (rows.length ? rows.map(function (c) {
+      return '<tr class="' + (c.dormant ? 'd-rest' : '') + '"><td><span class="d-codechip" style="font-size:17px">' + esc(c.code) + '</span></td><td class="nm">' + esc(c.name) + (c.open ? '' : ' <span class="d-state off">닫힘</span>') + (c.dormant ? ' <span class="d-state off" style="background:#eef2f6;color:#5c677d">쉬는 반</span>' : '') + '</td>' +
+        '<td>' + (c.grade ? c.grade + '학년' : '<span class="d-sub">모름</span>') + '</td><td>' + esc(dayText(c.created)) + '</td><td>' + c.students + '명</td><td>' + esc(agoAt(c.last, res.now + (Date.now() - fetchedAdmin))) + '</td>' +
+        '<td><button type="button" class="d-btn alt small" data-aopen="' + esc(c.code) + '">현황 열기</button><button type="button" class="d-btn ghost small" data-apin="' + esc(c.code) + '">PIN 다시 정하기</button></td></tr>';
+    }).join('') : '<tr><td colspan="7" class="d-empty">맞는 반이 없어요.</td></tr>');
+  }
+  var fetchedAdmin = Date.now();
+  $('fAdmin').onsubmit = function (e) {
+    e.preventDefault();
+    var pin = $('aPin').value;
+    if (pin.length < 8) { msg('aMsg', '관리자 비밀번호는 8글자 이상이에요.'); return; }
+    fetchedAdmin = Date.now(); adminLoad(pin);
+  };
+  $('aGrade').onchange = $('aQ').oninput = adminDraw;
+  $('aRest').onclick = function () { adm.rest = !adm.rest; adminDraw(); };
+  $('aTbl').onclick = function (e) {
+    var ob = e.target.closest('[data-aopen]'), pb = e.target.closest('[data-apin]');
+    if (ob) {
+      var code = ob.getAttribute('data-aopen');
+      ob.disabled = true;
+      open({ code: code, admin: adm.pin }, false, function (ok, res) { ob.disabled = false; if (!ok) msg('aMsg', res.msg || '열지 못했어요.'); });
+    } else if (pb) {
+      var c2 = pb.getAttribute('data-apin');
+      var np = prompt(c2 + ' 반의 새 PIN 을 적어 주세요. (숫자 6~8자리)\n옛 PIN 은 못 쓰게 돼요.');
+      if (np == null) return;
+      np = np.replace(/\D/g, '');
+      if (!/^\d{6,8}$/.test(np)) { msg('aMsg', 'PIN은 숫자 6~8자리로 정해 주세요.'); return; }
+      call({ action: 'setClassPin', code: c2, pin: np, adminPin: adm.pin }).then(function (res) {
+        msg('aMsg', res.ok ? c2 + ' 반의 PIN 을 새로 정했어요. 선생님께 알려 주세요: ' + np : (res.msg || '바꾸지 못했어요.'), !!res.ok);
+      });
+    }
+  };
+  try { var ap = sessionStorage.getItem(AKEY); if (ap) { fetchedAdmin = Date.now(); adminLoad(ap, true); } } catch (e) {}
 
   // ---------------------------------------------------------- CSV
   $('bCsv').onclick = function () {
@@ -598,7 +783,7 @@
 
   // ---------------------------------------------------------- 저장된 반 바로 열기
   var saved = loadSess();
-  if (saved && saved.code && saved.pin) {
+  if (saved && saved.code && (saved.pin || saved.admin)) {
     $('oCode').value = saved.code;
     msg('oMsg', '여는 중…', true);
     var remembered = false; try { remembered = !!localStorage.getItem(KEY); } catch (e) {}

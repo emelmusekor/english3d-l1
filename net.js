@@ -1,8 +1,8 @@
 /* 영어 3D 학교 · 우리 반 기록 보내기 (선택 기능)
  * - net-config.js 의 endpoint 가 비어 있으면 아무것도 안 해요.
- * - 반에 참여하지 않으면 아무것도 안 보내요. 혼자 하기는 언제나 그대로 돼요.
+ * - 반 코드 + 번호(명단이 있으면 이름 확인)로 참여해야 시작할 수 있어요. 혼자 하기는 없어요. (autotest·stage·review·wrap·solo 같은 개발·선생님 주소만 예외)
  * - 어떤 경우에도 오류를 밖으로 던지지 않아요.
- * - 이어하기 저장: 반 코드 + 번호 + 이름으로 들어오면 진행 상황을 서버에 올리고, 다른 컴퓨터에서도 내려받아요. (학생 비밀번호는 없어요)
+ * - 이어하기 저장: 반 코드 + 번호로 들어오면 진행 상황을 서버에 올리고, 다른 컴퓨터에서도 내려받아요. (학생 비밀번호는 없어요)
  *
  * 쓰는 법 (게임 쪽):
  *   NET.init({ lesson: 'L1' });                 // 시작 화면이 준비된 뒤 한 번
@@ -17,6 +17,11 @@
   var FLUSH_MS = 10000;
   var MAX_BACKOFF_MS = 120000;
   var TIMEOUT_MS = 15000;
+  var GRADE = 6;        // 이 사이트의 학년: 반 코드의 학년과 다르면 서버가 막아요
+  var NAME_MS = 300000; // 선생님이 바꾼 이름을 놓치지 않게 가끔 확인
+  // 화면에 보이지 않는 개발·선생님 주소만 반 참여 없이 시작할 수 있어요
+  var DEV = false, SOLO = false;
+  try { DEV = /[?&](autotest|stage|review|wrap|wrapfast|solo|audit)\b/.test(location.search); SOLO = /[?&]solo\b/.test(location.search); } catch (e) {}
 
   var endpoint = '';
   try { endpoint = String((window.NET_CONFIG && window.NET_CONFIG.endpoint) || '').trim(); } catch (e) {}
@@ -75,6 +80,7 @@
 
   // ------------------------------------------------------------ 보내기
   function post(body) {
+    if (body && typeof body === 'object' && !body.grade) body.grade = GRADE;
     var ctrl = null, to = null;
     try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, TIMEOUT_MS); } catch (e) {}
     return fetch(endpoint, {
@@ -118,7 +124,7 @@
     }
     return {
       items: items,
-      body: { action: 'events', code: h.c, num: h.n, nick: h.k, lesson: h.l, events: items.map(function (q) { return q.e; }) }
+      body: { action: 'events', grade: GRADE, code: h.c, num: h.n, nick: h.k, lesson: h.l, events: items.map(function (q) { return q.e; }) }
     };
   }
   function removeItems(items) {
@@ -142,12 +148,13 @@
           if (queue.length) setTimeout(function () { flush(true); }, 300);
           return;
         }
-        if (res.error === 'noclass' || res.error === 'closed' || res.error === 'bad' || res.error === 'full') { // full: 서버 기록장이 가득 참 → 더 보내지 않아요(게임은 그대로)
+        if (res.error === 'noclass' || res.error === 'closed' || res.error === 'bad' || res.error === 'full' || res.error === 'grade') { // full: 서버 기록장이 가득 참 → 더 보내지 않아요(게임은 그대로)
           // 다시 보내도 안 되는 기록은 버려요
           var dead = (res.error === 'bad' || res.error === 'full') ? b.items : queue.filter(function (q) { return q.c === b.body.code; });
           removeItems(dead);
           if (profile && profile.code === b.body.code) {
-            if (res.error === 'noclass') { setProfile(null); note = '반이 없어져서 혼자 하기로 바뀌었어요.'; }
+            if (res.error === 'noclass') { setProfile(null); note = '반이 없어졌어요. 선생님께 새 반 코드를 받아 다시 참여해 주세요.'; }
+            if (res.error === 'grade') { setProfile(null); note = cleanText(res.msg, 80) || '다른 학년 반 코드예요.'; }
             if (res.error === 'closed') note = '반이 닫혀 있어서 기록은 보내지 않아요.';
             render();
           }
@@ -214,6 +221,7 @@
     name = cleanText(name, 12);
     if (!name || !profile || profile.code !== code || profile.num !== num || profile.nick === name) return;
     profile.nick = name; lsSet(PROFILE_KEY, profile); render();
+    try { window.dispatchEvent(new CustomEvent('e3d-name', { detail: { code: code, num: num, nick: name } })); } catch (e) {} // 함께 하기(multi.js)에서 친구에게 보이는 이름도 바뀌게
   }
 
   function join(code, num, nick, cb) {
@@ -396,13 +404,13 @@
   function buildUI() {
     var panel = document.querySelector('#title .panel');
     if (!panel || document.querySelector('.net-box')) return;
-    var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
+    var st = el('style'); st.textContent = CSS + '\n.net-form.net-main{border-width:3px;padding:16px 18px}.net-form.net-main .net-title{font-size:22px;margin-bottom:10px}.net-form.net-main .net-btns button[type=submit]{font-size:20px;padding:11px 26px}'; document.head.appendChild(st);
 
     var box = el('div', 'net-box');
-    var openBtn = el('button', 'net-open', '🏫 우리 반으로 참여하기 (선택)');
+    var openBtn = el('button', 'net-open', '🏫 우리 반으로 참여하기 (미리보기용)');
     openBtn.type = 'button';
 
-    var form = el('form', 'net-form');
+    var form = el('form', 'net-form net-main');
     form.setAttribute('autocomplete', 'off');
     form.appendChild(el('div', 'net-title', '🏫 우리 반으로 참여하기'));
     var row = el('div', 'net-row');
@@ -416,18 +424,18 @@
     var inCode = field('반 코드', { maxlength: '5', placeholder: 'ABCDE', class: 'net-code', autocapitalize: 'characters', spellcheck: 'false' });
     var inNum = field('번호', { type: 'number', min: '1', max: '99', inputmode: 'numeric', placeholder: '3' });
     var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false' }, 'net-wide');
+    var nickLabel = inNick.parentNode; nickLabel.style.display = 'none'; // 명단에 이름이 없을 때만 보여요
     form.appendChild(row);
     var btns = el('div', 'net-btns');
     var goBtn = el('button', '', '참여'); goBtn.type = 'submit';
-    var leaveBtn = el('button', 'net-ghost', '반 나가기 (혼자 하기)'); leaveBtn.type = 'button';
     var closeBtn = el('button', 'net-ghost', '닫기'); closeBtn.type = 'button';
-    btns.appendChild(goBtn); btns.appendChild(leaveBtn); btns.appendChild(closeBtn);
+    btns.appendChild(goBtn); btns.appendChild(closeBtn);
     form.appendChild(btns);
+    var ask = el('div', 'net-ask'); ask.style.display = 'none'; form.appendChild(ask);
+    var noteEl = el('div', 'net-msg'); form.appendChild(noteEl);
     var msg = el('div', 'net-msg');
     form.appendChild(msg);
-    form.appendChild(el('div', 'net-hint', '☁️ 같은 반 코드·번호로 들어오면 다른 컴퓨터에서도 이어서 할 수 있어요. 내 번호를 정확히 적어요.'));
-    form.appendChild(el('div', 'net-hint', '참여하지 않아도 게임은 그대로 할 수 있어요.'));
-    var ask = el('div', 'net-ask'); ask.style.display = 'none'; form.appendChild(ask);
+    form.appendChild(el('div', 'net-hint', '반 코드는 선생님께 받아요. 번호를 고르면 내 이름이 나와요. 같은 반 코드·번호로 들어오면 다른 컴퓨터에서도 이어서 할 수 있어요.'));
 
     var joined = el('div', 'net-joined');
 
@@ -435,31 +443,30 @@
     var links = panel.querySelector('.links');
     if (links) panel.insertBefore(box, links); else panel.appendChild(box);
 
-    ui = { box: box, openBtn: openBtn, form: form, joined: joined, inCode: inCode, inNum: inNum, inNick: inNick, ask: ask, goBtn: goBtn, leaveBtn: leaveBtn, msg: msg, editing: false };
+    ui = { box: box, openBtn: openBtn, form: form, joined: joined, inCode: inCode, inNum: inNum, inNick: inNick, ask: ask, goBtn: goBtn, closeBtn: closeBtn, noteEl: noteEl, msg: msg, edit: false, editing: false, step: 0 };
 
-    openBtn.onclick = function () { ui.editing = true; msg.textContent = ''; render(); try { inCode.focus(); } catch (e) {} };
-    closeBtn.onclick = function () { ui.editing = false; render(); };
-    leaveBtn.onclick = function () {
-      setProfile(null); note = ''; ui.editing = false; render();
-    };
+    function resetStep() { ui.step = 0; nickLabel.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
+    openBtn.onclick = function () { ui.edit = true; resetStep(); render(); try { inCode.focus(); } catch (e) {} };
+    closeBtn.onclick = function () { ui.edit = false; resetStep(); render(); };
     inCode.addEventListener('input', function () {
       var v = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
       if (v !== inCode.value) inCode.value = v;
+      resetStep();
     });
-    form.onsubmit = function (ev) {
-      try { ev.preventDefault(); } catch (e) {}
-      var code = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      var num = parseInt(inNum.value, 10);
-      var nick = cleanText(inNick.value, 12);
-      msg.className = 'net-msg';
-      if (code.length !== 5) { msg.textContent = '반 코드 5글자를 적어 주세요.'; return false; }
-      if (!(num >= 1 && num <= 99)) { msg.textContent = '번호를 1~99 숫자로 적어 주세요.'; return false; }
-      if (!nick) { msg.textContent = '이름을 적어 주세요.'; return false; }
+    inNum.addEventListener('input', resetStep);
+
+    function needName(hint) {
+      ui.step = 1; nickLabel.style.display = ''; msg.className = 'net-msg'; msg.textContent = hint || '이름을 적고 한 번 더 「참여」를 눌러요.';
+      try { inNick.focus(); } catch (e) {}
+    }
+
+    // 반 코드·번호로 들어가요 (nick 은 명단의 이름이거나 직접 적은 이름)
+    function startLogin(code, num, nick) {
       goBtn.disabled = true; goBtn.textContent = '확인 중…'; msg.textContent = ''; ask.style.display = 'none';
       var done = function (res, mode) {
         setProfile({ code: code, num: num, nick: res.nick || nick, name: cleanText(res.name, 20), tok: typeof res.token === 'string' ? res.token : '' });
-        note = ''; ui.editing = false;
-        startTimer(); flush(true); startSaveTimer();
+        note = ''; ui.edit = false; resetStep();
+        startTimer(); flush(true); startSaveTimer(); startNameTimer();
         var changed = false;
         if (profile.tok) changed = syncWith(res.save || null, mode);
         if (changed && titleShowing()) { try { sessionStorage.setItem('english3d_synced', res.save ? '저장된 기록을 불러왔어요. 이어서 해요!' : '처음부터 시작해요!'); } catch (e) {} window.__e3dReloading = true; location.reload(); return; }
@@ -483,15 +490,54 @@
           n.onclick = function () { ask.style.display = 'none'; done(res, 'fresh'); };
           bs.appendChild(y); bs.appendChild(n); ask.appendChild(bs);
         } else if (res.error === 'network') {
-          goBtn.textContent = '다시 눌러 참여'; msg.textContent = '연결이 안 돼요. 「다시 눌러 참여」를 눌러 보세요. 계속 안 되면 혼자 하기로 해도 돼요.';
+          goBtn.textContent = '다시 눌러 참여'; msg.textContent = '연결이 안 돼요. 「다시 눌러 참여」를 눌러 보세요. 계속 안 되면 선생님께 말해요.';
         } else if ((res.error === 'bad' && /알 수 없는|비밀번호/.test(String(res.msg || ''))) || res.error === 'pin' || res.error === 'locked') {
           // 서버가 아직 예전 판이면 저장 없이 참여만 해요
           join(code, num, nick, function (r2) {
-            if (r2.ok) { setProfile({ code: code, num: num, nick: r2.nick || nick, name: cleanText(r2.name, 20), tok: '' }); note = '저장 기능은 아직 준비 중이에요. 기록은 이 컴퓨터에 남아요.'; ui.editing = false; startTimer(); flush(true); render(); }
+            if (r2.ok) { setProfile({ code: code, num: num, nick: r2.nick || nick, name: cleanText(r2.name, 20), tok: '' }); note = '저장 기능은 아직 준비 중이에요. 기록은 이 컴퓨터에 남아요.'; ui.edit = false; resetStep(); startTimer(); flush(true); startNameTimer(); render(); }
             else msg.textContent = r2.msg || '참여하지 못했어요. 반 코드를 다시 확인해 주세요.';
           });
         } else {
-          if (res.error === 'busy' || res.error === 'server') goBtn.textContent = '다시 눌러 참여';
+          if (res.error === 'busy' || res.error === 'server') { goBtn.textContent = '다시 눌러 참여'; msg.textContent = (res.msg || '서버가 바빠요.') + ' 계속 안 되면 선생님께 말해요.'; }
+          else msg.textContent = res.msg || '참여하지 못했어요. 반 코드를 다시 확인해 주세요.';
+        }
+      });
+    }
+
+    form.onsubmit = function (ev) {
+      try { ev.preventDefault(); } catch (e) {}
+      var code = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      var num = parseInt(inNum.value, 10);
+      msg.className = 'net-msg';
+      if (code.length !== 5) { msg.textContent = '반 코드 5글자를 적어 주세요.'; return false; }
+      if (!(num >= 1 && num <= 99)) { msg.textContent = '번호를 1~99 숫자로 적어 주세요.'; return false; }
+      if (ui.step === 1) {
+        var nick = cleanText(inNick.value, 12);
+        if (!nick) { msg.textContent = '이름을 적어 주세요.'; return false; }
+        startLogin(code, num, nick);
+        return false;
+      }
+      // 먼저 선생님 명단에서 이 번호의 이름을 찾아요
+      goBtn.disabled = true; goBtn.textContent = '확인 중…'; msg.textContent = ''; ask.style.display = 'none';
+      postRetry({ action: 'rosterGet', code: code, num: num }, 3, function () { msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }).then(function (res) {
+        goBtn.disabled = false; goBtn.textContent = '참여'; msg.textContent = '';
+        if (res.ok && res.nick) {
+          ask.textContent = ''; ask.style.display = '';
+          var q = el('div', '', ''); q.appendChild(el('b', '', num + '번 ' + res.nick)); q.appendChild(document.createTextNode(' 맞아요?'));
+          q.style.fontSize = '19px'; ask.appendChild(q);
+          var bs = el('div', 'net-btns');
+          var y = el('button', '', '네, 맞아요'); y.type = 'button';
+          var n = el('button', 'net-ghost', '아니에요'); n.type = 'button';
+          y.onclick = function () { ask.style.display = 'none'; startLogin(code, num, res.nick); };
+          n.onclick = function () { ask.style.display = 'none'; msg.textContent = '번호를 다시 확인해 주세요.'; try { inNum.focus(); inNum.select(); } catch (e) {} };
+          bs.appendChild(y); bs.appendChild(n); ask.appendChild(bs);
+        } else if (res.ok) {
+          needName(res.has ? '명단에 없는 번호예요. 번호가 맞으면 이름을 적고 한 번 더 「참여」를 눌러요.' : '');
+        } else if (res.error === 'bad') {
+          needName(''); // 서버가 아직 예전 판이면 이름을 직접 적어요
+        } else if (res.error === 'network') {
+          msg.textContent = '연결이 안 돼요. 다시 눌러 보세요. 계속 안 되면 선생님께 말해요.';
+        } else {
           msg.textContent = res.msg || '참여하지 못했어요. 반 코드를 다시 확인해 주세요.';
         }
       });
@@ -503,56 +549,77 @@
       var m = /[?&]class=([A-Za-z0-9]{5})(?:&|$)/.exec(location.search);
       if (m) {
         var c = m[1].toUpperCase();
-        if (!profile || profile.code !== c) { inCode.value = c; ui.editing = true; }
+        if (!profile || profile.code !== c) { inCode.value = c; ui.edit = true; }
       }
     } catch (e) {}
     render();
+    if (!profile && !DEV) setTimeout(function () { try { if (titleShowing() && !ui.joinedScrolled) { ui.joinedScrolled = 1; form.scrollIntoView({ block: 'center' }); } } catch (e) {} }, 700); // 참여 칸이 바로 보이게
   }
 
-  // 참여 칸이 열려 있는 동안에는 '시작하기'를 막아요 (참여 단추를 안 누르고 시작하는 실수 방지)
+  // 반에 참여하기 전에는 '시작하기'가 눌리지 않아요 (참여 칸을 바꾸는 중에도 막아요)
   function gateStart() {
     var sb = document.getElementById('btnStart'); if (!sb || !ui) return;
-    var lock = !!ui.editing;
+    var must = !profile && !DEV;
+    var lock = !!ui.editing || must;
+    ui.locked = lock;
     sb.disabled = lock; sb.classList.toggle('net-locked', lock);
     var h = document.getElementById('netStartHint');
     if (lock && !h) {
-      h = el('div', 'net-starthint', "⚠️ 먼저 '참여' 단추를 눌러 주세요. (혼자 하려면 '닫기')");
+      h = el('div', 'net-starthint', '');
       h.id = 'netStartHint'; sb.parentNode.insertBefore(h, sb.nextSibling);
     }
-    if (h) h.style.display = lock ? '' : 'none';
+    if (h) {
+      h.textContent = must ? '⬆ 먼저 반 코드와 번호로 참여해 주세요. 그러면 시작할 수 있어요.' : "⚠️ 먼저 '참여' 단추를 눌러 주세요. (안 바꾸려면 '닫기')";
+      h.style.display = lock ? '' : 'none';
+    }
   }
+  // 시작 화면에서 Enter 로 시작되는 길도 막아요
   addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && ui && ui.editing && !(e.target && /^(INPUT|BUTTON|A|SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.key === 'Enter' && ui && ui.locked && titleShowing() && !(e.target && /^(INPUT|BUTTON|A|SELECT|TEXTAREA)$/.test(e.target.tagName))) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 
   function render() {
     if (!ui) return;
-    gateStart();
     var on = !!profile;
-    ui.openBtn.style.display = !on && !ui.editing ? '' : 'none';
-    ui.form.style.display = ui.editing ? '' : 'none';
-    ui.joined.style.display = on && !ui.editing ? '' : 'none';
-    ui.leaveBtn.style.display = on ? '' : 'none';
+    var showF = on ? ui.edit : (DEV ? ui.edit : true);
+    ui.editing = showF;
+    gateStart();
+    ui.openBtn.style.display = !on && DEV && !showF ? '' : 'none';
+    ui.form.style.display = showF ? '' : 'none';
+    ui.joined.style.display = on && !showF ? '' : 'none';
+    ui.closeBtn.style.display = on || DEV ? '' : 'none';
+    ui.noteEl.textContent = !on && note ? note : '';
     ui.joined.textContent = '';
     if (on) {
       ui.joined.appendChild(document.createTextNode('🏫 '));
       var b = el('b', '', (profile.name ? profile.name + ' ' : '') + profile.num + '번 ' + profile.nick);
       ui.joined.appendChild(b);
       ui.joined.appendChild(document.createTextNode(josa(profile.nick) + ' 참여 중 · '));
-      var ch = el('button', 'net-link', '바꾸기'); ch.type = 'button';
+      var ch = el('button', 'net-link', '다른 반/번호로 바꾸기'); ch.type = 'button';
       ch.onclick = function () {
-        ui.editing = true; ui.msg.textContent = '';
-        ui.inCode.value = profile.code; ui.inNum.value = profile.num; ui.inNick.value = profile.nick;
-        render();
+        ui.edit = true; ui.step = 0; ui.msg.textContent = '';
+        ui.inCode.value = profile.code; ui.inNum.value = profile.num; ui.inNick.value = '';
+        render(); try { ui.inNum.focus(); ui.inNum.select(); } catch (e) {}
       };
       ui.joined.appendChild(ch);
       if (note) ui.joined.appendChild(el('div', 'net-note', note));
       else if (profile.tok) ui.joined.appendChild(el('div', 'net-note', '☁️ 자동으로 저장돼요.'));
-    } else if (note && !ui.editing) {
-      ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (선택) · ' + note;
+    } else if (note && !showF) {
+      ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (미리보기용) · ' + note;
     } else {
-      ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (선택)';
+      ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (미리보기용)';
     }
+  }
+
+  // 선생님이 바꾼 이름을 가끔 확인해요 (참여·로그인·기록 보내기·함께 하기 확인 때도 받지만, 가만히 있는 학생을 위해)
+  var nameTimer = null;
+  function startNameTimer() {
+    if (nameTimer || !endpoint) return;
+    nameTimer = setInterval(function () {
+      if (!profile || document.visibilityState !== 'visible') return;
+      var p = profile;
+      post({ action: 'join', code: p.code, num: p.num, nick: p.nick, lesson: lesson }).then(function (res) { if (res.ok && profile === p) fixName(p.code, p.num, res.fixed); });
+    }, NAME_MS);
   }
 
   // 저장용 표(token)를 조용히 받아 와요: 비밀번호가 없어져서 반 코드 + 번호만으로 돼요
@@ -560,6 +627,7 @@
     try {
       postRetry({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }, 4).then(function (res) {
         syncing = false;
+        if (profile === p && res.ok) fixName(p.code, p.num, res.fixed);
         if (profile !== p || !res.ok || typeof res.token !== 'string' || !res.token) return;
         p.tok = res.token; lsSet(PROFILE_KEY, p);
         var owner = lsRaw(OWNER_KEY), me = p.code + '|' + p.num;
@@ -580,7 +648,8 @@
       inited = true;
       if (opts && /^L\d{1,2}$/i.test(String(opts.lesson || ''))) lesson = String(opts.lesson).toUpperCase();
       if (!endpoint) return;
-      profile = loadProfile();
+      profile = SOLO ? null : loadProfile();
+      if (!profile && !DEV) { try { if (/[?&](go|portal|skip)\b/.test(location.search)) { location.replace(location.pathname); return; } } catch (e) {} } // 참여 없이 단원 안으로 바로 들어오는 주소도 시작 화면으로
       var q = lsGet(QUEUE_KEY);
       queue = Array.isArray(q) ? q.filter(function (x) { return x && x.e && x.c && x.l; }) : [];
 
@@ -602,7 +671,9 @@
             if (res.name && profile === p) { p.name = cleanText(res.name, 20); lsSet(PROFILE_KEY, p); render(); }
             if (note && note.indexOf('☁️') !== 0 && note !== NOTE_REAUTH) { note = ''; render(); }
           } else if (res.error === 'noclass' && profile === p) {
-            setProfile(null); note = '반이 없어져서 혼자 하기로 바뀌었어요.'; render();
+            setProfile(null); note = '반이 없어졌어요. 선생님께 새 반 코드를 받아 다시 참여해 주세요.'; render();
+          } else if (res.error === 'grade' && profile === p) {
+            setProfile(null); note = cleanText(res.msg, 80) || '다른 학년 반 코드예요.'; render();
           } else if (res.error === 'closed' && profile === p) {
             note = '반이 닫혀 있어서 기록은 보내지 않아요.'; render();
           }
@@ -625,6 +696,7 @@
       } else if (profile) relogin(profile);
       try { var sm = sessionStorage.getItem('english3d_synced'); if (sm) { sessionStorage.removeItem('english3d_synced'); note = '☁️ ' + sm; setTimeout(render, 0); } } catch (e) {}
       if (queue.length || profile) { startTimer(); setTimeout(function () { flush(true); }, 1500); }
+      if (profile) startNameTimer();
     } catch (e) {}
   }
 
@@ -636,6 +708,8 @@
     joined: function () { return !!(endpoint && profile); },
     profile: function () { return profile ? { code: profile.code, num: profile.num, nick: profile.nick, name: profile.name || '' } : null; },
     fixName: fixName,
+    grade: function () { return GRADE; },
+    solo: function () { return DEV; },
     syncing: function () { return syncing; },
     pending: function () { return queue.length; },
     saving: function () { return !!(endpoint && profile && profile.tok); },

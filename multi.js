@@ -969,7 +969,7 @@
     if (!ep || !me || heal.busy || (!force && now - heal.lastBeat < HEAL_BEAT)) return;
     if (devMp && !qs.has('mpserver')) return; // 개발용 접속(가짜 반 코드)은 서버에 알리지 않아요
     heal.lastBeat = now; heal.busy = true;
-    var body = { action: 'presence', code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: status };
+    var body = { action: 'presence', grade: (window.NET && window.NET.grade ? window.NET.grade() : undefined), code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: status };
     var ctrl = null, to = null;
     try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000); } catch (e) {} // 응답이 안 오면 멈춘 채로 두지 않아요
     fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
@@ -978,6 +978,7 @@
       .catch(function () { clearTimeout(to); heal.busy = false; heal.presFail++; healCheck(); });
   }
   // 선생님이 이름을 바꿨으면 내 이름도 바꿔요 (친구 화면에는 pushState 가 1초 안에 알려요)
+  addEventListener('e3d-name', function (ev) { var d = ev && ev.detail; if (me && d && d.nick && me.code === d.code && me.num === d.num) me.nick = String(d.nick).slice(0, 12); });
   function takeName(body, name) {
     name = typeof name === 'string' ? clean(name, 12) : '';
     if (!name || !me || me.code !== body.code || me.num !== body.num) return;
