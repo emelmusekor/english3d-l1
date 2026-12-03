@@ -132,34 +132,34 @@ function renderShelves() { for (const w of shelves) if (w.isConnected) drawShelf
 
 // ---------------- 미션 결과 카드와 메달 ----------------
 // 메달은 정확도로 정해요: 한 번에 맞힌 문제가 90% 이상(또는 다 맞힘) 🥇, 70% 이상(또는 하나만 틀림) 🥈, 끝까지 하면 🥉. 시간은 보여 주기만 해요(재촉하지 않아요).
-const M = { stage: -1, t: 0, tries0: 0, correct0: 0, miss: 0, gems: 0, last: null };
-function missionReset() { const S = G.S; M.stage = S.stage; M.t = 0; M.tries0 = S.tries | 0; M.correct0 = S.correct | 0; M.miss = 0; M.gems = 0; }
+const M = { stage: -1, t: 0, tries0: 0, correct0: 0, miss: 0, gems: 0, last: null, g0: 0 };
+function missionReset() { const S = G.S; M.stage = S.stage; M.t = 0; M.tries0 = S.tries | 0; M.correct0 = S.correct | 0; M.miss = 0; M.gems = 0; try { M.g0 = G.mastery().g; } catch (e) {} }
 const medalOf = (ok, total) => { if (!total) return 3; const a = ok / total, wrong = total - ok; return wrong === 0 || a >= 0.9 ? 3 : wrong <= 1 || a >= 0.7 ? 2 : 1; };
 const timeText = (s) => { s = Math.max(1, Math.round(s)); return s < 60 ? s + '초' : Math.floor(s / 60) + '분' + (s % 60 ? ' ' + (s % 60) + '초' : ''); };
 const medalRow = (md, n) => { let h = ''; for (let i = 0; i < n; i++) { const m = md && md[i] | 0; h += m ? '<i class="on" title="미션 ' + (i + 1) + '">' + MEDAL[m] + '</i>' : '<i title="미션 ' + (i + 1) + '">' + (i + 1) + '</i>'; } return h; };
 const card = el('div'); card.id = 'funCard'; document.body.appendChild(card);
 let cardT = 0;
 function resultLines(r) {
-  return (r.total ? '<span>🎯 한 번에 맞힌 문제 <b>' + r.ok + '/' + r.total + '</b> (' + Math.round(r.ok / r.total * 100) + '%)</span>' : '<span>🎯 미션을 잘 해냈어요</span>') +
+  return (r.gain > 0 ? '<span>🌟 새로 익힌 표현 <b>+' + r.gain + '</b></span>' : '<span>🎯 미션을 잘 해냈어요</span>') +
     '<span>⏱ 걸린 시간 <b>' + timeText(r.t) + '</b> · 💎 보석 <b>' + r.gems + '개</b></span>';
 }
 function showCard(r) {
-  const word = r.medal === 3 ? '금메달! 참 잘했어요' : r.medal === 2 ? '은메달! 잘했어요' : '동메달! 끝까지 해냈어요';
-  card.innerHTML = '<div class="fcM">' + MEDAL[r.medal] + '</div><div class="fcB"><b class="t">' + word + '</b>' + resultLines(r) + '</div>';
+  const word = '미션 완료! 잘했어요';
+  card.innerHTML = '<div class="fcM">🌟</div><div class="fcB"><b class="t">' + word + '</b>' + resultLines(r) + '</div>';
   card.classList.remove('show'); void card.offsetWidth; card.classList.add('show');
   clearTimeout(cardT); cardT = setTimeout(() => card.classList.remove('show'), 4600);
 }
 function stageDone(st) {
   const S = G.S; grant('first');
   if (M.stage !== st) return;
-  const total = Math.max(0, (S.tries | 0) - M.tries0 - M.miss), ok = Math.max(0, Math.min(total, (S.correct | 0) - M.correct0));
-  const medal = medalOf(ok, total);
+  const total = Math.max(0, (S.tries | 0) - M.tries0), ok = Math.max(0, Math.min(total, (S.correct | 0) - M.correct0));
+  const medal = 1, gain = Math.max(0, (G.mastery().g | 0) - M.g0); // 미션 메달은 끝까지 하면 🥉 하나만 (정확도로 나누지 않아요)
   if (!Array.isArray(S.medals)) S.medals = [];
   for (let i = 0; i <= st; i++) S.medals[i] = S.medals[i] | 0;
   if (medal > S.medals[st]) S.medals[st] = medal;
   try { G.save(); } catch (e) {}
-  if (total >= 3 && ok === total) grant('perfect');
-  M.last = { st, ok, total, t: M.t, gems: M.gems, medal };
+  if (total >= 3 && ok === total && M.miss === 0) grant('perfect');
+  M.last = { st, ok, total, t: M.t, gems: M.gems, medal, gain };
   if (st < G.stages - 2) showCard(M.last); // 마지막 미션은 끝 화면에서 보여 줘요
   quick();
 }
@@ -398,15 +398,12 @@ function renderTitle() {
   const pick = $('.lessonPick'); if (!pick || $('#funTitle')) return;
   pick.querySelectorAll('a').forEach(a => { // 다른 단원 메달
     const m = /^L(\d+)/.exec(a.textContent.trim()); if (!m) return;
-    const s = lessonSave(+m[1]), md = s && Array.isArray(s.medals) ? s.medals : []; const c = [0, 0, 0, 0];
-    for (let i = 0; i < 6; i++) c[md[i] | 0]++;
-    if (c[1] + c[2] + c[3] === 0) return;
-    const sp = el('span', 'md', c[3] ? '🥇' + c[3] : c[2] ? '🥈' + c[2] : '🥉' + c[1]); a.appendChild(sp);
-    a.title = (a.title ? a.title + ' · ' : '') + '메달 🥇' + c[3] + ' 🥈' + c[2] + ' 🥉' + c[1];
+    const k = G.lessonMedal ? G.lessonMedal(+m[1]) : 0; if (!k) return;
+    a.appendChild(el('span', 'md', G.MEDALS[k])); a.title = (a.title ? a.title + ' · ' : '') + '단원 ' + G.MEDAL_NAME[k];
   });
   const box = el('div'); box.id = 'funTitle';
   const S = G.S, n = Math.max(1, G.stages - 1);
-  box.innerHTML = '<div class="funMedals"><span>이 단원 메달</span>' + medalRow(S.medals, n) + '<span class="fg">💎 ' + (S.gems | 0) + '개</span></div>';
+  box.innerHTML = '<div class="funMedals"><span class="fg">💎 ' + (S.gems | 0) + '개</span></div>';
   box.appendChild(shelf());
   pick.parentElement.insertBefore(box, pick.nextSibling);
   try { const hc = $('#help .panel #helpClose'); if (hc) hc.parentElement.insertBefore(el('p', '', '💎 <b>보석</b>을 10개 모을 때마다 별이 하나 생겨요. 미션을 끝내면 <b>메달</b>을, 도전을 해내면 <b>배지</b>를 받아요.'), hc); } catch (e) {}
@@ -415,8 +412,8 @@ function renderEnd() {
   const endCard = $('#endCard'); if (!endCard) return;
   let box = $('#funEnd'); if (!box) { box = el('div'); box.id = 'funEnd'; endCard.parentElement.insertBefore(box, endCard.nextSibling); }
   const S = G.S, n = Math.max(1, G.stages - 1), r = M.last && M.last.st === G.stages - 2 ? M.last : null;
-  box.innerHTML = '<div class="funMedals"><span>이 단원 메달</span>' + medalRow(S.medals, n) + '<span class="fg">💎 ' + (S.gems | 0) + '개</span></div>' +
-    (r ? '<div class="feLast"><b>마지막 미션 ' + MEDAL[r.medal] + '</b>' + resultLines(r) + '</div>' : '');
+  box.innerHTML = '<div class="funMedals"><span class="fg">💎 ' + (S.gems | 0) + '개</span></div>' +
+    (r ? '<div class="feLast"><b>마지막 미션 ✅</b>' + resultLines(r) + '</div>' : '');
   // 배지 진열장은 단추 아래에 둬요 (작은 화면에서도 단추가 바로 보이게)
   let box2 = $('#funEnd2'); if (!box2) { box2 = el('div'); box2.id = 'funEnd2'; endCard.parentElement.appendChild(box2); }
   box2.textContent = ''; box2.appendChild(shelf());
@@ -463,7 +460,7 @@ function nudgeTick(real) {
   if (NG.hide > 1) { NG.hide -= real; if (NG.hide <= 1) { NG.hide = 0; nudgeEl.style.opacity = '0'; nudgeEl.style.transform = 'translate(-50%,-14px)'; } }
   else if (NG.hide === 1 && !free) { NG.hide = 0; nudgeEl.style.opacity = '0'; }
 }
-/* 이 단원 처음부터: 이 단원 저장(별·정답률·미션)만 지워요. 보석 지갑·꾸미기·다른 단원은 그대로예요 */
+/* 이 단원 처음부터: 이 단원 저장(별·익힌 표현·미션)만 지워요. 보석 지갑·꾸미기·다른 단원은 그대로예요 */
 function askBox(text, yes, no, onYes) {
   const bg = el('div'); bg.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:90;display:flex;align-items:center;justify-content:center';
   const box = el('div', '', '<p style="margin:0 0 16px;font-size:20px;line-height:1.5">' + text + '</p>'); box.style.cssText = 'background:#fff;border-radius:18px;padding:22px 26px;max-width:min(420px,90vw);text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.4)';
@@ -473,7 +470,7 @@ function askBox(text, yes, no, onYes) {
 }
 function resetLesson() {
   const n = G.lessonNo | 0; if (!n) return;
-  askBox('이 단원 기록(별·정답률·미션)이 지워져요.<br>처음부터 할까요?', '처음부터', '취소', () => {
+  askBox('이 단원 기록(별·익힌 표현·미션)이 지워져요.<br>처음부터 할까요?', '처음부터', '취소', () => {
     askBox('정말 지울까요?<br><small>지운 기록은 되돌릴 수 없어요.</small>', '네, 지울게요', '아니요', () => {
       window.__e3dReloading = true; // 지우는 동안 다시 저장되지 않게
       const go = () => { try { location.reload(); } catch (e) {} };
