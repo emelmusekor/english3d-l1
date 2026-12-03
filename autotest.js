@@ -38,7 +38,7 @@
     }
     if (G.S.stage === 3) {
       await talk('white');
-      for (let s = 0; s < 4; s++) {
+      for (let s = 0; s < window.LESSON.sentences.length; s++) {
         while (G.st.words && G.st.wi < G.st.words.length) {
           const w = G.st.words[G.st.wi]; const it = G.items().find(i => i.alive && i.word === w);
           go(it.x + 0.2, it.z); await wait(200); go(0, 20); await wait(100);

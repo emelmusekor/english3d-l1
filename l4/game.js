@@ -2500,11 +2500,13 @@ function stage1() {
     await say('Joel', 'Good morning, Nara.', '좋은 아침이야, 나라야.');
     await ask('나', 'Nara가 되어 Joel에게 인사해요.', '알맞은 말을 고르세요.', ['Good morning.', 'Good night.', 'Goodbye.', "I'm sorry?"], { me: true });
     await say('Nara', 'Oh, you have a nice guitar.', '와, 멋진 기타를 가지고 있구나.');
+    await ask('', 'What does Joel have?', 'Joel은 무엇을 가지고 있나요?', ['a guitar', 'a piano', 'a violin', 'a drum'], { sayIt: false });
     await say('Joel', "Thanks. It's for the guitar club. I'll play it at the music festival.", '고마워. 기타 동아리 거야. 음악 축제에서 연주할 거야.');
     await say('Nara', "That's nice.", '멋지다.');
     await ask('나', 'Nara가 되어 음악 축제가 언제인지 물어보세요.', '알맞은 질문을 고르세요.', whenQ('the music festival'), { me: true, hint: 'When is ~? = ~은 언제니?' });
     await say('Joel', "It's on May 3rd. Can you come to the festival?", '잘 듣고 날짜를 기억해요. (🔊 다시 듣기)', { listen: true, koAlways: true });
     await ask('', 'The music festival is on ______.', '음악 축제는 언제인가요?', ['May 3rd', 'May 23rd', 'March 3rd', 'April 25th'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('', 'Joel will play the guitar at the ______.', 'Joel은 어디에서 기타를 연주하나요?', ['music festival', 'math quiz', 'field trip', 'Sports Day'], { sayIt: false });
     await ask('나', 'Nara가 되어 대답해요: Can you come to the festival?', '축제에 올 수 있냐고 물었어요.', ['Sure.', 'I have a runny nose.', 'Good night.', 'Here you are.'], { me: true });
     await say('', '', '🗓️ 가운데 달력 광장의 <May> 간판에 음악 축제 스티커를 붙여 주세요.', { btn: '붙일게!' });
     closeDlg();
@@ -2521,6 +2523,7 @@ function s1birthday() {
     await ask('나', 'Joel이 되어 Kai의 생일이 언제인지 물어보세요.', '알맞은 질문을 고르세요.', ['When is his birthday?', 'Where is his birthday?', "What's wrong with him?", 'What grade is he in?'], { me: true });
     await say('Hajun', "It's on April 25th.", '잘 듣고 날짜를 기억해요. (🔊 다시 듣기)', { listen: true, koAlways: true });
     await ask('', "Kai's birthday is on ______.", 'Kai의 생일은 언제인가요?', ['April 25th', 'April 5th', 'August 25th', 'May 3rd'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('나', 'Joel이 되어 Kai의 생일 파티에 가 보자고 말해요.', '알맞은 말을 고르세요.', ["That's right.", "I'm sorry?", 'Good night.', 'Here you are.'], { me: true });
     await say('Joel', "It's next Monday. What can we do for him?", '다음 주 월요일이네. 우리가 Kai를 위해 무엇을 할 수 있을까?');
     await say('Nara', 'We can sing together.', '함께 노래를 부를 수 있어.');
     await say('Joel', 'I can play the guitar. How about this song? Listen!', '나는 기타를 칠 수 있어. 이 노래 어때? 들어 봐!');
@@ -2596,6 +2599,7 @@ function stage3() {
     await ask('나', 'Dad가 되어 Ben에게 알뜰 시장 날짜를 물어보세요.', '알맞은 질문을 고르세요.', whenQ('the school market'), { me: true });
     await say('Ben', "It's on June 1st. I'll sell my clothes. They're too small.", '잘 듣고 날짜를 기억해요. (🔊 다시 듣기)', { listen: true, koAlways: true });
     await say('Olivia', "That's very nice, Ben.", '정말 착하구나, Ben.');
+    await ask('', 'What will Ben sell at the school market?', 'Ben은 알뜰 시장에서 무엇을 팔 건가요?', ['his clothes', 'his shoes', 'his books', 'his toys'], { sayIt: false });
     await ask('', 'When is the school market?', '학교 알뜰 시장은 언제인가요?', ["It's on June 1st.", "It's on July 1st.", "It's on June 21st.", "It's on May 22nd."]);
     await say('Olivia', 'Dad, where are my green pants?', '아빠, 제 초록색 바지 어디 있어요?');
     await say('Dad', 'I have no idea.', '모르겠구나.');
@@ -2624,6 +2628,7 @@ function s3erin() {
     await ask('나', "Erin's Dad가 되어 다시 말해 달라고 해요.", '알맞은 말을 고르세요.', SORRY, { me: true });
     await say('Erin', "It's on April 19th.", '4월 19일이에요.');
     await ask('', 'When is Sports Day?', '운동회는 언제인가요?', ["It's on April 19th.", "It's on April 9th.", "It's on August 19th.", "It's on May 22nd."]);
+    await ask('', 'What are the new shoes for?', 'Erin의 새 신발은 무엇을 위한 것인가요?', ['Sports Day', 'the field trip', 'the math quiz', 'a birthday party'], { sayIt: false });
     await say('Erin', "Let's play a card game!", '카드 놀이를 하자!');
     await say('', '', '🃏 Play Together 2 · 날짜 뒤집기: 카드를 보고 날짜를 묻고, “I’m sorry?”로 다시 듣고, 날짜를 골라요.', { btn: '시작!' });
     for (const f of L.flip) {
@@ -2696,6 +2701,7 @@ function stage5() {
     await say('', '', '📖 생일 날짜를 나타내는 표현에 주의하며 읽어 보세요.', { btn: '읽기 시작' });
     await readLines(L.reading.diego);
     await ask('', "When is Diego's birthday?", 'Diego의 생일은 언제인가요?', ["It's on June 7th.", "It's on June 17th.", "It's on July 7th.", "It's on October 21st."]);
+    await ask('', 'Diego is from ______.', 'Diego는 어느 나라에서 왔나요?', ['Mexico', 'Australia', 'Korea', 'Canada'], { sayIt: false });
     await ask('', 'A piñata has candies and toys inside.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
     await say('Diego', 'I will try to open it.', '🎉 피냐타에 다가가서 쳐 보세요!', { btn: '쳐 볼게!' });
     closeDlg();
@@ -2714,6 +2720,8 @@ function s5lucy() {
   NPC.lucy.talk = async () => {
     mark('lucy', false); NPC.lucy.talk = null;
     await readLines(L.reading.lucy);
+    await ask('', 'Lucy is from ______.', 'Lucy는 어느 나라에서 왔나요?', ['Australia', 'Mexico', 'Korea', 'Canada'], { sayIt: false });
+    await ask('', 'Lucy will put colorful sugar on the bread.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
     await ask('', "When is Lucy's birthday?", 'Lucy의 생일은 언제인가요?', ["It's on October 21st.", "It's on October 1st.", "It's on December 21st.", "It's on June 7th."]);
     await ask('', 'Lucy will eat Fairy Bread for dinner.', '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: 'I will eat it for ______.' });
     await say('', '', 'After You Read · 각 인물과 알맞은 그림을 연결해요.', { btn: '시작' });
@@ -2738,6 +2746,7 @@ function stage6() {
     await say('Kate', 'Read my invitation!', '내 초대 글을 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', 'When is the funny hat party?', '파티는 언제인가요?', ["It's on May 10th.", "It's on May 2nd.", "It's on March 10th."]);
+    await ask('', 'What will they do at the party?', '파티에서 무엇을 하나요?', ['They will wear funny hats.', 'They will play soccer.', 'They will eat pizza.'], { sayIt: false });
     await ask('', 'Where is the party?', '파티는 어디에서 하나요?', ["At Kate's house.", 'At the school.', 'At the park.']);
     await say('Kate', 'Now, invite your friend to a party!', '이제 친구를 파티에 초대하는 글을 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

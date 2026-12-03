@@ -3190,6 +3190,32 @@ ui.peek.onclick = () => { ui.en.classList.remove('hidden'); ui.peek.style.displa
 const zoneHandlers = {};
 let stageState = {};
 
+// [분량 +30%] 계획서(준비물·시간·집단질서)와 앞선 안전 상황의 연장으로 덧붙인 상황 문제 15개 + 영어 4개
+const MQ = {
+  packList: { q: '현장체험학습 전날 밤, 가방을 싸요. 계획서에 적힌 준비물은 편한 복장, 가방, 물, 개인용 필요약이에요.', a: ['준비물을 확인해서 필요한 것만 가볍게 싼다.', '무거워도 장난감과 보드게임을 모두 넣는다.', '준비물은 아침에 친구에게 빌리면 된다.'], why: '가방이 무거우면 걷거나 계단을 오를 때 넘어지기 쉬워요. 필요한 것만 가볍게!' },
+  early: { q: '집합은 아침 8시 30분 교실이에요. 지금은 8시 25분, 현관에 서 있어요.', a: ['바로 교실로 가서 인원점검을 받는다.', '신발장 앞에서 친구와 이야기하다 간다.', '화장실 거울을 보다가 천천히 간다.'], why: '한 사람이 늦으면 출발 시간이 모두 늦어져요. 정해진 시간을 잘 지켜요.' },
+  shoelace: { q: '보도를 걷는 줄에서 내 신발끈이 풀렸어요.', a: ['앞뒤 친구에게 알리고 줄 옆 보도 안쪽에서 끈을 묶은 뒤 다시 합류한다.', '그냥 걷는다.', '차도 쪽으로 나가서 쪼그려 앉아 묶는다.'], why: '끈을 밟으면 넘어져요. 묶을 때는 차도에서 먼 안전한 곳에서, 앞뒤 친구가 알도록!' },
+  swap: { q: '버스에서 친구와 같이 앉고 싶어서 자리를 바꾸고 싶어요. 버스는 달리는 중이에요.', a: ['앉은 채로 선생님께 말하고, 버스가 멈춘 뒤 허락을 받고 바꾼다.', '벨트를 풀고 친구 자리로 간다.', '통로에 서서 가위바위보로 정한다.'], why: '달리는 버스 안에서 일어나면 위험해요. 자리는 처음 앉은 곳을 지켜요.' },
+  trash: { q: '버스에서 간식을 먹은 뒤 봉지가 남았어요.', a: ['작은 봉지에 모아 가방에 넣었다가 내릴 때 가져가 버린다.', '의자 아래로 슬쩍 밀어 놓는다.', '창문 밖으로 던진다.'], why: '쓰레기를 아무 데나 두면 통로가 미끄럽고 차 안이 어지러워요. 내 쓰레기는 내가 챙겨요.' },
+  mic: { q: '버스에서 기사님이 앞에 계시는데 친구가 큰 소리로 노래를 불러 달라고 해요.', a: ['작은 목소리로 부르거나 조용히 있는다.', '기사님이 놀라도록 아주 큰 소리로 부른다.', '운전석 쪽으로 가서 기사님께 말을 건다.'], why: '기사님이 운전에 집중할 수 있어야 해요. 큰 소리와 앞자리로 가는 것은 위험해요.' },
+  toilet: { q: '롯데월드 광장에서 화장실에 가고 싶어요. 선생님은 조금 떨어진 곳에 계세요.', a: ['모둠 친구에게 말하고, 짝과 함께 선생님께 알린 뒤 다녀온다.', '말없이 혼자 얼른 다녀온다.', '참고 있다가 모둠과 떨어진다.'], why: '화장실도 짝과 함께, 선생님께 알리고! 혼자 가면 길을 잃기 쉬워요.' },
+  rule: { q: '놀이기구 앞에 "임산부·심장질환자·허리 약한 분은 탑승 금지"라는 안내판이 있어요. 허리가 조금 아픈 친구가 있어요.', a: ['안내판을 읽고, 몸이 안 좋은 친구는 타지 않고 선생님이나 캐스트에게 말한다.', '아픈 건 참고 같이 탄다.', '안내판은 어른에게만 해당하니 무시한다.'], why: '안내판은 안전을 위해 만든 약속이에요. 몸이 안 좋으면 타지 않는 용기도 필요해요.' },
+  queue: { q: '대기 줄에서 앞 친구들이 먼저 간 것 같아요. 내가 줄 끝에 있고 앞이 많이 비었어요.', a: ['줄을 지키며 앞사람과 거리를 두고 차례대로 간다.', '앞으로 뛰어가 새치기한다.', '줄 옆 난간을 타고 넘어간다.'], why: '줄을 지키고 새치기하지 않는 것은 공중도덕이고 안전이에요.' },
+  getoff: { q: '기구가 멈췄어요. 안전바가 아직 내려와 있는데 친구가 "빨리 내리자"고 해요.', a: ['안전바가 열리고 캐스트가 안내할 때까지 앉아 기다린다.', '안전바를 밀어 올리고 내린다.', '좌석 위로 몸을 빼 내린다.'], why: '기구가 완전히 멈추고 캐스트가 안내할 때 내려요.' },
+  spill: { q: '식당에서 물을 쏟아 바닥이 젖었어요.', a: ['바로 캐스트(직원)에게 알리고 그 자리에서 피한다.', '모르는 척 자리를 옮긴다.', '발로 문질러 닦는다.'], why: '젖은 바닥에서는 누구나 미끄러질 수 있어요. 바로 알려요.' },
+  belongings: { q: '점심을 먹고 일어나려는데 자리에 가방과 외투가 놓여 있어요.', a: ['내 물건을 모두 챙기고 쓰레기를 치운 뒤 일어난다.', '가방은 두고 먼저 놀러 간다.', '친구 것까지 한꺼번에 들고 뛰어간다.'], why: '물건을 두고 가면 잃어버려요. 내 것은 내가 챙겨요.' },
+  callAdult: { q: '캐스트와 함께 친구들을 기다리는데 연락처 카드 번호가 헷갈려요.', a: ['카드에 적힌 선생님 번호를 캐스트에게 보여 준다.', '아무 번호나 말한다.', '기억이 나는 번호를 눌러 본다.'], why: '카드는 이럴 때를 위한 거예요. 정확한 번호를 보여 줘요.' },
+  alarm: { q: '비상 방송이 나와요. 친구들이 놀라서 이리저리 뛰어요.', a: ['방송과 캐스트의 안내를 끝까지 듣고, 함께 걸어서 이동한다.', '친구들을 따라 뛰어간다.', '가방을 챙기러 반대쪽으로 되돌아간다.'], why: '급할수록 걸어서, 안내에 따라 움직여요.' },
+  number: { q: '선생님이 "번호!" 하고 인원을 확인하세요. 나는 7번이에요.', a: ['내 차례에 큰 소리로 "7!"이라고 말한다.', '친구가 대신 말해 주길 기다린다.', '그냥 가만히 있는다.'], why: '큰 소리로 번호를 말하면 선생님이 한 번에 인원을 확인할 수 있어요.' },
+  bags: { q: '기념품을 많이 샀더니 양손에 봉지가 가득해요. 계단과 에스컬레이터가 보여요.', a: ['짐을 가방에 정리해 손잡이를 잡을 수 있도록 한 손을 비운다.', '두 손에 든 채로 에스컬레이터를 탄다.', '봉지를 목에 걸고 뛴다.'], why: '짐이 많아서 손잡이를 못 잡으면 넘어질 수 있어요.' }
+};
+Object.assign(L.eng, {
+  often: { book: 'Lesson 7', who: '선생님', q: 'How often do you wash your hands?', qKo: '얼마나 자주 손을 씻니?', cue: '🧼 하루에 다섯 번', a: ['I wash my hands five times a day.', 'I brush my teeth twice a week.', "It's on December 1st."], aKo: '하루에 다섯 번 씻어요.' },
+  tired: { book: 'Lesson 8', who: '서연', q: 'Why are you tired?', qKo: '왜 피곤해?', cue: '😴 어젯밤에 늦게까지 깨어 있었어요', a: ['Because I stayed up late last night.', 'Because I won the soccer game.', "It's on December 1st."], aKo: '어젯밤에 늦게까지 깨어 있었기 때문이에요.' },
+  goodtime: { ask: true, book: 'Lesson 9', who: '나', sit: '🎢 놀이기구를 타러 가는 친구에게 영어로 즐겁게 보내라는 말을 해요.', a: ['Have a good time!', "That's too bad.", 'Get some rest.'], reply: ['Thanks. See you.', '고마워. 이따 봐.'], replyWho: '민준' },
+  faster: { book: 'Lesson 10', who: '민준', q: 'Which is faster?', qKo: '어느 것이 더 빨라?', cue: '🎢 롤러코스터 vs 🎠 회전목마', a: ['The roller coaster is faster than the merry-go-round.', 'The merry-go-round is faster than the roller coaster.', "I'm faster than you."], aKo: '롤러코스터가 회전목마보다 더 빨라.' }
+});
+
 const STAGES = [
   { title: '1. 출발! 학교에서 버스까지', book: '걸어서 이동', start: stage1 },
   { title: '2. 버스 안전', book: '안전벨트 · 비상 장비', start: stage2 },
@@ -3366,6 +3392,7 @@ function stage1() {
     await say('선생님', '', '🇬🇧 오늘은 영어 시간이에요! 현장체험학습 길에서 6학년 영어 표현으로 말해 봐요.', { btn: '좋아요' });
     await english(L.eng.when);
     for (const q of L.pre) await quiz(q, '선생님');
+    await quiz(MQ.packList, '선생님'); await quiz(MQ.early, '선생님');
     await tell('선생님', `좋아요! ${S.cls}반은 ${S.cls}호차를 타요. 버스는 ${L.busPlace}에 있어요. 정문을 나가면 왼쪽으로 돌아요. 버스까지는 길을 건너지 않고, 학교 쪽 보도로 한 줄로 걸어요.`, '출발!');
     closeDlg(); s1walk();
   };
@@ -3378,7 +3405,7 @@ function s1walk() {
     closeDlg(); placeNPC('teacher', 28.7, 21, 0);
     setObj('🚶 보도를 따라 <b>큰길 모퉁이</b> 쪽으로 걸어요', () => [29.9, 27.5]);
     spot(29.9, 27.5, () => run(async () => {
-      await english(L.eng.plan); await quiz(L.walk.phone); closeDlg();
+      await english(L.eng.plan); await quiz(L.walk.phone); await quiz(MQ.shoelace, '선생님'); closeDlg();
       setObj('🚶 <b>큰길(석정로) 모퉁이</b>까지 걸어요', () => [29.9, 17.3]);
       spot(29.9, 17.3, () => run(async () => { await quiz(L.walk.corner, '선생님'); closeDlg(); s1drive(); }), { label: '모퉁이' });
     }));
@@ -3425,7 +3452,7 @@ function stage2() {
     await quiz(L.bus.bag); await quiz(L.bus.belt); await quiz(L.bus.beltHow);
     beep('get'); await tell('', '🔒 찰칵! 안전벨트를 맸어요.', '좋아요');
     await quiz(L.bus.video, '선생님');
-    await quiz(L.bus.phone, '선생님');
+    await quiz(L.bus.phone, '선생님'); await quiz(MQ.trash, '선생님');
     await tell('선생님', '출발하기 전에 버스 안 안전 장비 세 가지를 직접 찾아봐요. 비상망치, 소화기, 비상구!', '찾아볼게요');
     closeDlg(); s2tools();
   }), { label: '내 자리', r: 0.9 });
@@ -3446,7 +3473,7 @@ async function s2ride() {
   BUSIN.moving = true; beep('get');
   await tell('기사님', '모두 안전벨트를 맸지요? 출발합니다!', '출발');
   await tell('', `🛣️ 버스가 고속도로를 달려요. ${L.park}까지 1시간 20분쯤 걸려요.`, '다음');
-  await quiz(L.bus.eraser); await quiz(L.bus.window); await quiz(L.bus.sick); await english(L.eng.sick);
+  await quiz(L.bus.eraser); await quiz(MQ.swap); await quiz(L.bus.window); await quiz(MQ.mic); await quiz(L.bus.sick); await english(L.eng.sick); await english(L.eng.tired);
   await tell('', `🏙️ 서울 잠실에 들어왔어요. 저기 ${L.park}가 보여요!`, '다음');
   await quiz(L.bus.stop);
   BUSIN.moving = false;
@@ -3491,7 +3518,7 @@ function s3meet() {
   setObj('📍 <b>회전목마 앞</b>의 선생님께 가요', npcAt('teacher')); mark('teacher');
   NPC.teacher.talk = async () => {
     mark('teacher', false); NPC.teacher.talk = null;
-    await quiz(L.arrive.meet, '선생님'); await quiz(L.arrive.time, '선생님');
+    await quiz(L.arrive.meet, '선생님'); await quiz(L.arrive.time, '선생님'); await quiz(MQ.toilet, '선생님');
     await tell('선생님', '회전목마를 바라보고 왼쪽이 만남의 광장이에요. 인포메이션, 의무실, 미아보호소를 직접 찾아가서 어디 있는지 익혀 봐요.', '찾아볼게요');
     closeDlg(); stageState.seen = 0;
     const places = [
@@ -3521,16 +3548,18 @@ function stage4() {
   NPC.cast_fly.talk = async () => {
     mark('cast_fly', false); NPC.cast_fly.talk = null;
     await tell('캐스트', '플라이벤처에 오신 걸 환영해요! 타기 전에 키 재는 판을 먼저 봐 주세요. 키 140cm부터 혼자 탈 수 있어요.');
-    await quiz(L.ride.height);
-    await english(L.eng.taller);
+    await quiz(L.ride.height); await quiz(MQ.rule, '캐스트');
+    await english(L.eng.taller); await english(L.eng.faster);
+    await english(L.eng.goodtime);
     await tell('민준', '고마워! 후룸라이드는 110cm부터래. 그건 우리 다 같이 탈 수 있어.', '좋아, 가자!');
     closeDlg();
     setObj('🚣 남서쪽 <b>후룸라이드</b>의 캐스트에게 가요', npcAt('cast_flume')); mark('cast_flume');
     NPC.cast_flume.talk = async () => {
       mark('cast_flume', false); NPC.cast_flume.talk = null;
-      await quiz(L.ride.things, '캐스트'); await quiz(L.ride.stand, '캐스트');
+      await quiz(MQ.queue, '캐스트'); await quiz(L.ride.things, '캐스트'); await quiz(L.ride.stand, '캐스트');
       flash('#74c0fc'); beep('fanfare');
       await tell('', '💦 첨벙! 손잡이를 꼭 잡고 신나게 탔어요.', '재밌다!');
+      await quiz(MQ.getoff, '캐스트');
       await quiz(L.ride.dizzy); closeDlg();
       setObj('🚧 서쪽 <b>스페인해적선</b> 앞 안내판을 보러 가요', () => SHIP.spot);
       spot(SHIP.spot[0], SHIP.spot[1], () => run(async () => {
@@ -3576,7 +3605,7 @@ function stage5() {
       setObj('🍔 <b>버거베어</b>의 점원에게 가서 주문해요', npcAt('clerk')); mark('clerk');
       NPC.clerk.talk = async () => {
         mark('clerk', false); NPC.clerk.talk = null;
-        await quiz(L.lunch.coupon, '점원'); await english(L.eng.order); await quiz(L.lunch.tray); await english(L.eng.taste); await quiz(L.lunch.allergy);
+        await quiz(L.lunch.coupon, '점원'); await english(L.eng.order); await english(L.eng.often); await quiz(L.lunch.tray); await english(L.eng.taste); await quiz(L.lunch.allergy); await quiz(MQ.spill, '점원'); await quiz(MQ.belongings);
         await tell('', '😋 모둠 친구들과 맛있게 먹었어요!', '잘 먹었습니다');
         await s5lost();
       };
@@ -3591,6 +3620,7 @@ async function s5lost() {
   NPC.cast_plaza.talk = async () => {
     mark('cast_plaza', false); NPC.cast_plaza.talk = null;
     await english(L.eng.lost);
+    await quiz(MQ.callAdult, '캐스트');
     await tell('캐스트', '모둠을 잃어버렸군요. 걱정 마세요. 미아보호소와 선생님께 바로 연락할게요. 그동안 저와 함께 있어요.');
     const c = NPC.cast_plaza.g.position; placeNPC('stranger', c.x + 2.4, c.z + 1.6); NPC.stranger.g.visible = true;
     await quiz(L.lost.stranger, '모르는 어른');
@@ -3607,7 +3637,7 @@ async function s5lost() {
         await quiz(L.emerg.crowd); await quiz(L.emerg.hurt);
         beep('bad'); flash('#ffa8a8');
         await tell('', '🚨 삐— 삐— 비상벨이 울려요! "손님 여러분, 캐스트의 안내에 따라 대피해 주세요."', '!');
-        await quiz(L.emerg.fire); await english(L.eng.stairs); closeDlg(); s5exit();
+        await quiz(L.emerg.fire); await quiz(MQ.alarm); await english(L.eng.stairs); closeDlg(); s5exit();
       }), { label: '공연' });
     }), { label: '집합 장소' });
   };
@@ -3636,12 +3666,12 @@ function stage6() {
     setObj(`📍 ${L.meetTime} 전에 <b>${L.meetPlace}</b>의 선생님께 가요`, npcAt('teacher')); mark('teacher');
     NPC.teacher.talk = async () => {
       mark('teacher', false); NPC.teacher.talk = null;
-      await quiz(L.back.missing, '선생님');
+      await quiz(L.back.missing, '선생님'); await quiz(MQ.number, '선생님');
       await tell('선생님', '번호! … 모두 왔어요. 이제 정문 게이트로 나가요. 게이트를 바라보고 왼쪽으로 쭉 가면 버스 타는 곳이에요.', '네!');
       closeDlg();
       setObj('🚪 에스컬레이터를 타고 내려가 <b>정문 게이트</b>로 나가요', () => [11, -8.2]);
       spot(11, -8.2, () => run(async () => {
-        await quiz(L.back.walk, '선생님'); closeDlg(); placeNPC('teacher', -31.4, -4.0, W);
+        await quiz(MQ.bags, '선생님'); await quiz(L.back.walk, '선생님'); closeDlg(); placeNPC('teacher', -31.4, -4.0, W);
         setObj('🚌 게이트를 바라보고 <b>왼쪽</b>으로 쭉! 주차장의 버스로 가요', () => [-33.4, -6.1]);
         spot(-33.4, -6.1, () => run(async () => {
           await quiz(L.back.seat, '선생님');

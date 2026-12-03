@@ -2454,6 +2454,11 @@ ui.spk.onclick = () => lastSpeech && speak(...lastSpeech);
 ui.peek.onclick = () => { ui.en.classList.remove('hidden'); ui.peek.style.display = 'none'; };
 
 // ---------------- 단계 (미션) ----------------
+// [분량 +30%] 교과서 표현으로 늘린 자료
+if (!L._more) {
+  L._more = 1;
+  L.sentences.push({ en: 'Mia is stronger than Amy.', ko: 'Mia는 Amy보다 힘이 더 세.' }, { en: 'The apple is heavier than the kiwi.', ko: '사과가 키위보다 더 무거워.' });
+}
 const zoneHandlers = {};
 let stageState = {};
 
@@ -2510,6 +2515,7 @@ function stage1() {
       NPC.boy.talk = async () => {
         mark('boy', false); NPC.boy.talk = null; held = null; refreshHUD(); good();
         await say('Olivia', 'Here you are.', '여기 있어.');
+        await ask('나', 'Boy가 되어 말해요.', '드론볼을 받았어요. 알맞은 말을 고르세요.', ['Thank you.', 'Are you sure?', "You're next.", 'Which is heavier?'], { me: true });
         await say('Boy', 'Thank you.', '고마워요.');
         await ask('', 'Who is taller, Olivia or Kai?', 'Olivia와 Kai 중 키가 더 큰 사람은?', ['Olivia is taller than Kai.', 'Kai is taller than Olivia.']);
         placeNPC('olivia', ...HOME.olivia);
@@ -2533,6 +2539,7 @@ function s1balls() {
         await say('Kai', 'Oh, my basket is full.', '아, 내 바구니가 가득 찼어.');
         await ask('나', '나라가 되어 Kai에게 말해요. 🧺', '나라의 바구니는 Kai의 바구니보다 커요.', ["My basket is bigger than yours. Let's put the balls here.", "I'm taller than you. I can do it.", 'Are you sure?', "You're next."], { me: true, hint: 'bigger = 더 큰' });
         await say('Kai', 'Thank you.', '고마워.');
+        await ask('나', 'Nara가 되어 Olivia에게 말해요.', '바구니가 무거워요. 도와준다는 친구에게 알맞은 말을 고르세요.', ['Thank you. Are you sure?', "It's a home run!", 'Which is faster?', "I'm taller than you."], { me: true });
         await say('Nara', "Oh, it's heavy.", '아, 무겁다.');
         await say('Olivia', 'Nara, I can help you.', '나라야, 내가 도와줄게.');
         await ask('', "Whose basket is bigger?", '누구의 바구니가 더 큰가요?', ["Nara's basket", "Kai's basket"]);
@@ -2575,9 +2582,9 @@ function s2pt1() {
   NPC.green.talk = async () => {
     mark('green', false); NPC.green.talk = null;
     await say('Ms. Green', "Great job! Let's play a game. Listen and stand up in order!", '잘했어요! 놀이를 해요. 잘 듣고 순서대로 일어나요!');
-    for (let r = 0; r < 2; r++) {
+    for (let r = 0; r < 3; r++) {
       const set = shuffle(L.cards).slice(0, 3);
-      await say('', '', `Play Together 1 · 비교하며 일어나기 (${r + 1}/2): 선생님이 말하는 세 문장의 순서를 기억하세요.`, { btn: '듣기 ▶' });
+      await say('', '', `Play Together 1 · 비교하며 일어나기 (${r + 1}/3): 선생님이 말하는 세 문장의 순서를 기억하세요.`, { btn: '듣기 ▶' });
       for (let k = 0; k < 3; k++) await say('Ms. Green', set[k].en, `${k + 1}번째 문장 (🔊 다시 듣기)`, { listen: true, koAlways: true });
       await orderTask('Ms. Green', 'Stand up in order!', '들은 순서대로 그림 카드를 눌러 일어나요.', set.map(c => c.card), (w) => L.cards.find(c => c.card === w).en);
     }
@@ -2626,6 +2633,7 @@ function s3line() {
     await ask('', 'Which is longer, Line A or Line B?', '판의 두 선을 다시 보세요.', ["They're the same.", 'Line A is longer than Line B.', 'Line B is longer than Line A.']);
     await say('Mia', "Now, it's your turn!", '이제 네 차례야!');
     await ask('Mia', 'Which is bigger, A or B?', 'A: 🟡 작은 노란 공 · B: 🔵 큰 파란 공', ['B is bigger than A.', 'A is bigger than B.'], { speakQ: true });
+    await ask('', 'Which is longer, A or B? · Line B', '선 B가 더 긴 경우에는 알맞은 문장을 고르세요.', ['Line B is longer than Line A.', 'Line A is longer than Line B.'], { sayIt: false });
     await ask('Mia', 'Are you sure?', '알맞은 대답을 고르세요.', ['Yes, I am.', 'Which is bigger?', "It's a home run!"], { speakQ: true, me: true });
     await say('Mia', "That's right!", '맞아!');
     closeDlg(); s3whisper();
@@ -2637,7 +2645,7 @@ function s3whisper() {
     mark('tom', false); NPC.tom.talk = null;
     await say('Tom', "Let's play the whisper game! You're the last student.", '속삭이기 놀이를 하자! 네가 맨 끝 학생이야.');
     await say('', '', 'Play Together 2 · 맨 앞의 Eric이 카드를 보고 말한 문장이 귓속말로 전달돼요. Tom의 귓속말을 듣고 알맞은 카드를 골라요.', { btn: '시작!' });
-    const set = shuffle(L.cards).slice(0, 3);
+    const set = shuffle(L.cards).slice(0, 4);
     for (const c of set) {
       for (const id of ['w1', 'w2', 'w3', 'w4', 'w5']) { const p = NPC[id].g.position; puff(p.x, 2.3, p.z, 'psst'); }
       await say('Tom', c.en, '🤫 잘 듣고 알맞은 카드를 골라요. (🔊 다시 듣기)', { listen: true, koAlways: true });
@@ -2707,6 +2715,7 @@ function stage5() {
   NPC.alice.talk = async () => {
     mark('alice', false); NPC.alice.talk = null;
     await readLines(R.p1);
+    await ask('', 'Who is faster, Alice or Mr. Rabbit?', 'Before You Read · 그림을 보고 고르세요.', ['Mr. Rabbit is faster than Alice.', 'Alice is faster than Mr. Rabbit.'], { sayIt: false });
     await ask('', 'Alice ___ Mr. Rabbit (빠르기)', 'After You Read · 글의 내용에 맞게 < 또는 > 를 고르세요.', ['Alice < Mr. Rabbit', 'Alice > Mr. Rabbit'], { noShuffle: true, sayIt: false, after: "Alice is slower than Mr. Rabbit. (I'm slower than you.)" });
     closeDlg();
     placeNPC('alice', BIGTREE.x - 1.6, BIGTREE.z + 4.4, Math.PI); placeNPC('rabbit', BIGTREE.x + 1.8, BIGTREE.z + 4.4, Math.PI);
@@ -2718,6 +2727,7 @@ function stage5() {
       await say(...R.p2[2]);
       growTo(NPC.alice.g, 0.4); puff(NPC.alice.g.position.x, 1.6, NPC.alice.g.position.z, '✨ 쑥!');
       await say(...R.p2[3]);
+      await ask('', 'What does Mr. Rabbit say to Alice?', '토끼 씨가 Alice에게 한 말은?', ['Drink this, Alice.', 'Wake up, Alice!', 'Are you sure?'], { sayIt: false });
       await ask('', "Now, Alice is ______ than the door.", '빈칸에 알맞은 말', ['smaller', 'bigger', 'faster'], { sayIt: false });
       closeDlg();
       placeNPC('alice', TABLE.x - 1.6, TABLE.z + 1.2, Math.PI); placeNPC('rabbit', TABLE.x + 1.6, TABLE.z + 1.2, Math.PI);
@@ -2756,6 +2766,7 @@ function stage6() {
     await say('Hana', 'Read my writing about Stacy and me!', 'Stacy와 나를 비교한 글을 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', "Whose hair is longer?", '누구의 머리카락이 더 긴가요?', ["Stacy's hair is longer than Hana's.", "Hana's hair is longer than Stacy's."]);
+    await ask('', "Whose hair is longer? (한 번 더)", 'Hana의 글을 다시 떠올려 보세요.', ["Stacy's", "Hana's"], { sayIt: false });
     await ask('', "Whose bag is heavier?", '누구의 가방이 더 무거운가요?', ["Hana's bag", "Stacy's bag"]);
     await say('Hana', 'Now, compare you and your friend!', '이제 너와 친구를 비교하는 글을 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

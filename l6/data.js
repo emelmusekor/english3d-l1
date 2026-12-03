@@ -42,7 +42,9 @@ window.LESSON = {
     { en: 'Do you know anything about yakgwa?', ko: '약과에 관해 알고 있니?' },
     { en: 'Yes, I do.', ko: '응, 알고 있어.' },
     { en: "It's a traditional Korean cookie.", ko: '그것은 한국의 전통 과자야.' },
-    { en: "You're good at playing Tuho.", ko: '너는 투호를 잘하는구나.' }
+    { en: "You're good at playing Tuho.", ko: '너는 투호를 잘하는구나.' },
+    { en: "No, I don't. What is it?", ko: '아니, 몰라. 그게 뭐야?' },
+    { en: 'It lives only in New Zealand.', ko: '그것은 뉴질랜드에만 살아.' }
   ],
   // 미션 5: All About Kiwis (Reading)
   reading: {

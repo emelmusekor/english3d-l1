@@ -25,7 +25,9 @@ window.LESSON = {
     { symptom: 'fever',       advice: 'Go see a doctor.',                           pic: '🏥', ko: '병원에 가 보렴.' },
     { symptom: 'cold',        advice: 'Get some rest.',                             pic: '🛏️', ko: '좀 쉬렴.' },
     { symptom: 'stomachache', advice: 'Take this with warm water and get some rest.', pic: '💊🥛', ko: '이것을 따뜻한 물과 함께 먹고 좀 쉬렴.' },
-    { symptom: 'headache',    advice: 'Get some rest.',                             pic: '🛏️', ko: '좀 쉬렴.' }
+    { symptom: 'headache',    advice: 'Get some rest.',                             pic: '🛏️', ko: '좀 쉬렴.' },
+    { symptom: 'runny nose',  advice: 'Go to bed early.',                           pic: '🛌', ko: '일찍 자렴.' },
+    { symptom: 'toothache',   advice: "Don't eat too many sweets.",                 pic: '🍬🚫', ko: '단것을 너무 많이 먹지 마.' }
   ],
   adviceChoices: ['Go see a doctor.', 'Get some rest.', 'Take this with warm water.', 'Go to bed early.', "Don't eat too many sweets."],
   // 미션 4: 문장 블록
@@ -33,7 +35,9 @@ window.LESSON = {
     { en: "What's wrong?", ko: '어디가 아프니?' },
     { en: 'I have a runny nose.', ko: '나는 콧물이 나.' },
     { en: 'Take this with warm water.', ko: '이것을 따뜻한 물과 함께 먹으렴.' },
-    { en: 'Get some rest.', ko: '좀 쉬렴.' }
+    { en: 'Get some rest.', ko: '좀 쉬렴.' },
+    { en: 'Go see a doctor.', ko: '병원에 가 보렴.' },
+    { en: "Don't eat too many sweets.", ko: '단것을 너무 많이 먹지 마.' }
   ],
   // 미션 5: The Great Nurse (Reading)
   reading: {

@@ -2462,6 +2462,11 @@ const QV = (dest) => `How can I get to the ${dest}?`;
 const STOP_WORD = { market: 'the market', library: 'the library', hospital: 'the hospital', bank: 'the bank', park: 'the park', school: 'the school' };
 const STOP_PL = { market: 'market', library: 'library', hospital: 'hospital', bank: 'bank', park: 'park', school: 'school' };
 
+// [분량 +30%] 교과서 표현으로 늘린 자료
+if (!L._more) {
+  L._more = 1;
+  L.sentences.push({ en: 'Take Subway Line 3 and get off at Happy Park.', ko: '3호선 지하철을 타고 Happy Park에서 내려.' }, { en: "It's between the bank and the school.", ko: '그건 은행과 학교 사이에 있어.' });
+}
 const STAGES = [
   { title: '1. 클라이밍 센터 가는 길', book: 'Fun Talk 1', start: stage1 },
   { title: '2. 길 안내 듣고 지도 완성', book: 'Listen and Do · Play Together 1', start: stage2 },
@@ -2588,6 +2593,7 @@ function stage1() {
     await ask('나', 'Kai가 되어 대답하고, 클라이밍 센터에 가는 방법을 물어보세요.', '알맞은 말을 고르세요.', [F.question, 'Sure. What are you going to do tomorrow?', "Sure. What's wrong?", 'Sure. What do you think?'], { me: true, hint: 'How can I get to ~? = ~에 어떻게 갈 수 있니?' });
     await say('Hajun', F.answer, '잘 듣고 기억해요! (🔊 다시 듣기)', { listen: true, koAlways: true });
     await ask('', 'How can Kai get to the climbing center?', 'Kai는 클라이밍 센터에 어떻게 가나요?', ['Take Bus Number 5 and get off at Green Market.', 'Take Bus Number 3 and get off at Green Market.', 'Take Subway Line 5 and get off at Happy Park.', 'Take Bus Number 5 and get off at the school.'], { hint: '🔊 하준이의 말을 다시 들어 보세요.' });
+    await ask('', 'Who is going to meet Kai at the climbing center?', 'Kai를 클라이밍 센터에서 기다리는 사람은 누구인가요?', ['Hajun', 'Coach', 'Man'], { sayIt: false });
     await say('Kai', 'Okay. See you there.', '좋아. 거기서 봐.');
     await say('', '', '🌅 다음 날! Kai와 함께 버스를 타러 가요. 바로 옆 Happy Station(노란 바닥)에 올라서 보세요.', { btn: '출발!' });
     closeDlg();
@@ -2605,6 +2611,7 @@ async function s1arrive() {
     await say('Man', F.passerQ, '실례합니다. 어린이 도서관에 어떻게 갈 수 있나요?');
     await say('Kai', 'Wait a second.', '잠깐만요. (📱 지도 앱을 켜서 찾아봐요)');
     await ask('나', 'Kai가 되어 길을 알려 주세요.  📱 지도 앱: 🚇 Subway Line 3 → Happy Park', '알맞은 길 안내를 고르세요.', [F.passerA, 'Take Bus Number 3 and get off at Happy Park.', 'Take Subway Line 3 and get off at the school.', 'Take Subway Line 5 and get off at Green Market.'], { me: true, hint: '🚇 = subway, 3호선 = Line 3' });
+    await ask('', 'Where does the man want to go?', '아저씨는 어디에 가고 싶어 하나요?', ["The children's library", 'The climbing center', 'The airport'], { sayIt: false });
     await say('Man', 'Thank you.', '고마워요.');
     closeDlg();
     goTo('climbing', '🧗 <b>Green Market 바로 옆</b>의 <b>Climbing Center</b>로 가요', () => PL.climbing.door, s1climb);
@@ -2677,6 +2684,7 @@ function stage3() {
     await say('Dad', F.answer, '잘 듣고 기억해요! (🔊 다시 듣기)', { listen: true, koAlways: true });
     await ask('', 'What do Olivia and Joel take to get to the airplane museum?', 'Olivia와 Joel은 무엇을 타고 가나요?', ['Subway Line 2', 'Bus Number 2', 'Subway Line 3', 'Bus Number 5'], { hint: '🔊 아빠의 말을 다시 들어 보세요.' });
     await ask('', 'Where is the airplane museum?', 'Olivia의 아빠는 박물관이 어디에 있다고 했나요?', ["It's in front of the bank.", "It's behind the bank.", "It's between the bank and the school."]);
+    await ask('', 'Where does Olivia want to go with Joel?', 'Olivia와 Joel은 어디에 가려고 하나요?', ['The airplane museum', 'The climbing center', 'The art center'], { sayIt: false });
     await say('Olivia', 'Thanks, Dad.', '고마워요, 아빠.');
     await say('', '', '🌅 다음 날, Olivia와 Joel이 지하철을 타러 가요. 가까운 정류장으로 가요!', { btn: '출발!' });
     closeDlg();
@@ -2744,7 +2752,7 @@ async function findRound() {
       } else {
         await say('Erin', "Here's the museum. Let's go in!", '여기가 박물관이야. 들어가자!');
         await say('', '', '🗺 Read and Talk · 마을 지도를 떠올리며 위치를 말해 봐요.', { btn: '좋아요!' });
-        for (const q of L.whereQuiz.slice(0, 2)) await ask('', q.q, '알맞은 말을 고르세요.', [q.a, ...L.preps.map(x => x.id).filter(x => x !== q.a)]);
+        for (const q of L.whereQuiz.slice(0, 3)) await ask('', q.q, '알맞은 말을 고르세요.', [q.a, ...L.preps.map(x => x.id).filter(x => x !== q.a)]);
         nextStage();
       }
     });
@@ -2811,6 +2819,7 @@ function stage5() {
     await say('', '', '📖 How Can I Get There? · 공항에서 사람들이 길을 묻고 있어요. 잘 읽어 보세요.', { btn: '읽기 ▶' });
     await readLines(R.hanok);
     await ask('', 'How can the old man get to Seoul Hanok Stay?', '할아버지는 서울 한옥 스테이에 어떻게 가나요?', ['Take Bus Number 5 and get off at the park.', 'Take Subway Line 5 and get off at the park.', 'Take Bus Number 5 and get off at the hospital.'], { sayIt: false });
+    await ask('', 'Where does the old man want to go?', '할아버지가 가고 싶은 곳은 어디인가요?', ['Seoul Hanok Stay', 'The help desk', 'The Korean restaurant'], { sayIt: false });
     await ask('', 'Where is Seoul Hanok Stay?', '서울 한옥 스테이는 어디에 있나요?', ["It's behind the hospital.", "It's in front of the hospital.", "It's between the park and the hospital."], { sayIt: false });
     closeDlg();
     setObj('🍲 배고픈 <b>Leo</b>네 가족에게 가요', npcAt('leo')); mark('leo');
@@ -2871,6 +2880,7 @@ function stage6() {
     const ko = ['그린 시장에 오세요.', '과일과 채소가 많이 있어요.', '과일 샐러드와 주스를 살 수 있어요.', '지하철 4호선을 타고 박물관에서 내리세요.', '그곳은 공원 앞에 있어요.', '월요일부터 토요일까지 문을 열어요.'];
     for (let i = 0; i < L.writeSample.length; i++) await say('Mina', L.writeSample[i], ko[i] || '');
     await ask('', 'How can you get to Green Market?', '그린 시장에 어떻게 가나요?', ['Take Subway Line 4 and get off at the museum.', 'Take Bus Number 4 and get off at the park.', 'Take Subway Line 4 and get off at the park.'], { sayIt: false });
+    await ask('', 'What should you take to get to Green Market?', '그린 시장에 가려면 무엇을 타야 하나요?', ['Subway Line 4', 'Bus Number 4', 'Bus Number 5'], { sayIt: false });
     await ask('', 'Where is Green Market?', '그린 시장은 어디에 있나요?', ["It's in front of the park.", "It's behind the museum.", "It's between the park and the museum."], { sayIt: false });
     await say('Mina', 'Now, write about a place in your town!', '이제 우리 마을의 장소에 가는 방법을 안내하는 글을 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

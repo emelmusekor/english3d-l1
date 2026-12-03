@@ -25,19 +25,23 @@ window.LESSON = {
   ],
   // 미션 2: Play Together 1 날짜 추측하기 (선생님이 말하는 날짜)
   guess: [
-    { event: 'field trip', date: [4, 22] }, { event: 'birthday party', date: [1, 19] }, { event: 'Sports Day', date: [6, 15] }
+    { event: 'field trip', date: [4, 22] }, { event: 'birthday party', date: [1, 19] }, { event: 'Sports Day', date: [6, 15] },
+    { event: 'math quiz', date: [7, 11] }, { event: 'music festival', date: [8, 30] }
   ],
   // 미션 3: Play Together 2 날짜 뒤집기 (Read and Talk 어구)
   flip: [
     { event: 'school market', date: [5, 30] }, { event: 'birthday party', date: [9, 2] },
-    { event: 'math quiz', date: [3, 14] }, { event: 'music festival', date: [12, 17] }
+    { event: 'math quiz', date: [3, 14] }, { event: 'music festival', date: [12, 17] },
+    { event: 'Sports Day', date: [10, 6] }
   ],
   // 미션 4: 문장 블록
   sentences: [
     { en: 'When is the field trip?', ko: '현장 체험 학습은 언제니?' },
     { en: "It's on May 22nd.", ko: '5월 22일이야.' },
     { en: "I'm sorry?", ko: '뭐라고? (다시 말해 줄래?)' },
-    { en: 'My birthday is on June 7th.', ko: '내 생일은 6월 7일이야.' }
+    { en: 'My birthday is on June 7th.', ko: '내 생일은 6월 7일이야.' },
+    { en: 'Can you come to the festival?', ko: '축제에 올 수 있니?' },
+    { en: 'I will eat it for breakfast.', ko: '나는 그것을 아침으로 먹을 거야.' }
   ],
   // 미션 5: My Birthday (Reading)
   reading: {

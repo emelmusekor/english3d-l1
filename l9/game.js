@@ -2473,6 +2473,12 @@ const Qt = (t) => `What are you going to do ${t}?`;
 const QCH = (t) => [Qt(t), ...L.times.map(x => x.id).filter(x => x !== t).map(Qt), "What's wrong?"];
 const planChoices = (right) => [right, ...shuffle(L.plans.map(p => p.id).filter(x => x !== right)).slice(0, 3)].map(p => `${PL[p].emoji} ${p}`);
 const sentChoices = (right) => [right, ...shuffle(L.plans.map(p => p.id).filter(x => x !== right)).slice(0, 3)].map(p => `I'm going to ${p}.`);
+// [분량 +30%] 교과서 표현으로 늘린 자료
+if (!L._more) {
+  L._more = 1;
+  L.teacherPlan.push({ time: 'tomorrow', plan: 'see a movie' }, { time: 'this afternoon', plan: 'go to the library' });
+  L.sentences.push({ en: 'What are you going to do this weekend?', ko: '너는 이번 주말에 무엇을 할 거니?' }, { en: "I'm going to see a movie.", ko: '나는 영화를 볼 거야.' });
+}
 const zoneHandlers = {};
 let stageState = {};
 
@@ -2516,6 +2522,7 @@ function stage1() {
     await ask('나', '엄마가 되어 Rani에게 오늘 오후 계획을 물어보세요.', '알맞은 질문을 고르세요.', QCH('this afternoon'), { me: true, hint: 'this afternoon = 오늘 오후' });
     await say('Rani', "I'm going to go to the library. I want to read science books.", '나는 도서관에 갈 거예요. 과학책을 읽고 싶어요.', { listen: true });
     await ask('', 'What is Rani going to do this afternoon?', 'Rani는 오늘 오후에 무엇을 할 계획인가요?', planChoices('go to the library'), { sayIt: false, hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('', 'What does Rani want to read?', 'Rani는 무엇을 읽고 싶어 하나요?', ['science books', 'comic books', 'a letter'], { sayIt: false });
     await say('Mom', 'Sounds good.', '좋구나.');
     await say('Rani', 'Ria, do you want to come with me?', 'Ria, 나랑 같이 갈래?');
     await say('Ria', 'Yes. I want to read comic books.', '응. 나는 만화책을 읽고 싶어.');
@@ -2546,6 +2553,7 @@ function s1dad() {
     mark('dad', false); NPC.dad.talk = null;
     await say('Dad', "Rani, Ria! I'm going to make a chocolate cake.", 'Rani, Ria! 아빠는 초콜릿케이크를 만들 거야.');
     await say('Rani', 'Wow, I love your chocolate cake.', '와, 저는 아빠의 초콜릿케이크가 정말 좋아요.');
+    await ask('나', 'Rani가 되어 아빠께 말해요.', '아빠의 케이크가 정말 좋아요.', ['Wow, I love your chocolate cake.', "That's too bad.", 'Get some rest.', 'I have a runny nose.'], { me: true });
     await say('Dad', "I'll put some banana cream on it.", '그 위에 바나나 크림을 올릴 거야.');
     await say('Rani', "That's great. We'll come home early.", '좋아요. 우리 일찍 돌아올게요.');
     await say('Ria', 'See you later!', '이따 봐요!');
@@ -2565,6 +2573,7 @@ function s1lib() {
       placeNPC('rani', LTABLE.x - 0.8, LTABLE.z + 1.4, Math.PI); placeNPC('ria', LTABLE.x + 0.8, LTABLE.z + 1.4, Math.PI);
       await say('Librarian', 'Welcome to the library!', '도서관에 온 걸 환영해요! 과학책과 만화책은 저쪽에 있어요.');
       await say('', '', '📖 Rani는 지구 과학책을, Ria는 만화책을 읽어요. 어? 땅속 지층 그림이 초콜릿케이크처럼 보여요! 🎂', {});
+      await ask('', 'What is Dad going to put on the cake?', '아빠는 케이크 위에 무엇을 올릴 예정인가요?', ['banana cream', 'strawberries', 'orange juice'], { sayIt: false });
       await ask('', 'What does Ria want to read?', 'Ria는 무엇을 읽고 싶어 했나요?', ['comic books', 'science books', 'a letter'], { hint: 'Ria: I want to read ______ books.' });
       await say('', '', '📚 Fun Talk 1 완료! Rani와 Ria는 도서관에 가고(go to the library), 엄마는 개를 산책시켜요(walk the dog).', { btn: '다음 미션 ▶' });
       nextStage();
@@ -2611,6 +2620,7 @@ function s2pt1() {
       await say('Ms. Lee', `I'm going to ${tp.plan}.`, '잘 들어 보세요. (🔊 다시 듣기)', { listen: true, koAlways: true });
       await ask('', `🗓️ ${TM[tp.time].board}: ?`, '선생님의 계획과 같은 카드를 골라 따라 말해요.', sentChoices(tp.plan), { me: true, hint: '🔊 다시 듣기' });
     }
+    await ask('', 'What is Ms. Lee going to do tomorrow?', '선생님은 내일 무엇을 할 계획이었나요?', ['See a movie.', 'Walk the dog.', 'Go to the library.'], { sayIt: false });
     await say('Ms. Lee', 'Wonderful!', '훌륭해요! 선생님의 계획을 모두 맞혔어요.');
     nextStage();
   };
@@ -2625,6 +2635,7 @@ function stage3() {
     await ask('나', 'Joel이 되어 하준이에게 내일 계획을 물어보세요.', '알맞은 질문을 고르세요.', ['Hajun, what are you going to do tomorrow?', 'Hajun, what are you going to do this afternoon?', "Hajun, what's wrong?", 'Hajun, what grade are you in?'], { me: true });
     await say('Hajun', "I'm going to watch a baseball game with my dad.", '나는 아빠와 야구 경기를 볼 거야.', { listen: true });
     await ask('', 'What is Hajun going to do tomorrow?', '하준이는 내일 무엇을 할 계획인가요?', planChoices('watch a baseball game'), { sayIt: false, hint: '🔊 다시 듣기' });
+    await ask('', 'Who is going to watch a baseball game?', '야구 경기를 볼 사람은 누구인가요?', ['Hajun', 'Joel', 'Olivia'], { sayIt: false });
     await say('Joel', 'That sounds great.', '그거 좋겠다.');
     await ask('나', 'Olivia가 되어 하준이에게 기원하는 말을 해 주세요. 😊', '알맞은 말을 고르세요.', ['Have a good time!', "That's too bad.", 'Get some rest.', 'Nice to meet you.'], { me: true, hint: 'Have a good time! = 좋은 시간 보내!' });
     await say('Hajun', 'Thanks. See you.', '(노란 셔틀버스를 보고) 고마워. 안녕.');
@@ -2633,6 +2644,7 @@ function stage3() {
     await ask('나', 'Joel이 되어 대답해요. Joel은 내일 🏠 집에 있을 거예요.', '알맞은 대답을 고르세요.', ["I'm going to stay home. How about you?", "I'm going to see a movie. How about you?", "I'm going to walk the dog. How about you?", 'I have a runny nose.'], { me: true });
     await say('Olivia', "I'm going to see the school play, Peter Pan.", '나는 학교 연극 〈피터 팬〉을 볼 거야.', { listen: true });
     await ask('', 'What is Olivia going to do tomorrow?', 'Olivia는 내일 무엇을 할 계획인가요?', ['See the school play.', 'Watch a baseball game.', 'Go to the library.', 'Stay home.']);
+    await ask('나', 'Joel이 되어 대답해요.', '피터 팬 연극이라고요?', ['Peter Pan?', 'Nice to meet you.', 'Get some rest.', 'Stay home.'], { me: true });
     await say('Joel', 'Peter Pan?', '피터 팬?');
     await say('Olivia', 'Yes, my little brother will be in the play. Do you want to go with me?', '응, 내 남동생이 연극에 나와. 나랑 같이 갈래?');
     await say('Joel', 'Sure.', '좋아.');
@@ -2677,6 +2689,7 @@ function s3pt2() {
     await ask('', `🃏 내 카드: ${cards()}`, 'Mina와 같은 카드가 있나요?', ['❌ 없어요 → 카드 더미에서 한 장 가져가요', '⭕ 있어요 → Have a good time!'], { noShuffle: true, sayIt: false });
     stageState.hand.push('go to the library'); toast('🃏 새 카드를 가져왔어요: 📚 go to the library', 2500);
     // 3) 내 차례
+    await ask('나', 'Mina에게 Have a good time! 하고 말해요.', '같은 카드를 내려놓는 순간이에요.', ['Have a good time!', "That's too bad.", 'Nice to meet you.'], { me: true });
     await say('Leo', 'What are you going to do this weekend?', '친구들이 나에게 물어요. 내 카드 한 장을 내려놓으며 대답해요.');
     await ask('나', `🃏 내 카드: ${cards()}`, '내 카드에 있는 계획으로 대답하세요.', ["I'm going to walk the dog.", "I'm going to see a movie.", "I'm going to watch a baseball game.", "I'm going to do my science project."], { me: true });
     await say('Leo', 'Have a good time!', '(같은 카드를 내려놓으며) 좋은 시간 보내!');
@@ -2756,6 +2769,7 @@ function stage5() {
       await say('Harry', '', '와, Ron의 편지구나! 고마워. 바로 답장을 쓸게.');
       await readLines(L.reading.harry);
       await ask('', 'Harry wants to watch the game with Ron.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
+      await ask('', 'Ron is going to go to London by train.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
       await ask('', 'Harry wants to go shopping in Paris.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { right: '❌ X (틀려요)', noShuffle: true, sayIt: false, hint: 'I want to go shopping in ______, too.' });
       await say('', '', 'After You Read · 글의 내용에 맞게 Harry와 Ron의 대화를 완성해요.', { btn: '시작' });
       await ask('Harry', 'Sure. ______ are you going to do this Sunday?', '빈칸에 알맞은 말', ['What', 'Where', 'Who'], { sayIt: false });
@@ -2777,6 +2791,7 @@ function stage6() {
     await say('Sally', 'Read my weekend plans!', '내 주말 계획 글을 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', 'What is Sally going to do on Saturday?', 'Sally는 토요일에 무엇을 할 계획인가요?', ['Go to the park and walk the dog.', 'Stay home and clean my room.', 'Ride a bike and go swimming.']);
+    await ask('', 'What is Sally going to do on Saturday? ①', '한 번 더! 토요일 계획의 첫 번째는?', ['Go to the park.', 'Stay home.', 'See a movie.'], { sayIt: false });
     await ask('', 'What is Sally going to do on Sunday?', 'Sally는 일요일에 무엇을 할 계획인가요?', ['Stay home and clean my room.', 'Go to the park and walk the dog.', 'See a movie.']);
     await say('Sally', 'Tell me about your weekend plans.', '이제 너의 주말 계획을 써 줘!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

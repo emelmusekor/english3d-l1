@@ -2533,6 +2533,7 @@ function stage1() {
     await ask('나', 'Nara가 되어 Rani에게 약과에 관해 알고 있는지 물어보세요.', '알맞은 질문을 고르세요.', KQ('yakgwa'), { me: true, hint: 'Do you know anything about ~? = ~에 관해 알고 있니?' });
     await say('Rani', "Yes, I do. It's a traditional Korean cookie.", '응, 알고 있어. 그건 한국의 전통 과자야.', { listen: true });
     await ask('', 'Yakgwa is a traditional Korean ______.', 'Rani는 약과를 무엇이라고 했나요?', ['cookie', 'drum', 'game', 'house'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('나', 'Nara가 되어 Rani에게 약과가 어떤 맛인지 알려 줘요. 🍪', '알맞은 말을 고르세요.', ["It's sweet and soft.", "It's salty and hot.", "It's sour and hard.", "It's a traditional Korean house."], { me: true, hint: 'sweet = 단 · soft = 부드러운' });
     await say('Nara', "That's right. I like yakgwa.", '맞아. 나는 약과를 좋아해.');
     await say('Rani', 'Me, too. Can I have one more?', '나도. 하나 더 먹어도 돼요?');
     await say('Clerk', 'Of course. Go ahead.', '물론이지. 어서 먹으렴.');
@@ -2552,6 +2553,7 @@ function s1jegi() {
     mark('olivia', false); NPC.olivia.talk = null;
     await readLines(L.funTalk1.scene2);
     await ask('나', '하준이가 되어 Olivia에게 제기차기에 관해 알고 있는지 물어보세요.', '알맞은 질문을 고르세요.', KQ('Jegichagi'), { me: true });
+    await ask('', 'What are they doing over there?', '저쪽 사람들은 무엇을 하고 있나요?', ['They are playing Jegichagi.', 'They are eating yakgwa.', 'They are playing the drum.', 'They are making a hanok.'], { sayIt: false });
     await say('Olivia', "No, I don't. What is it?", '아니, 몰라. 그게 뭐야?', { listen: true });
     await ask('나', '하준이가 되어 제기차기를 설명해 주세요. 🪶', '제기차기는 한국의 전통 놀이예요.', kindAns('game'), { me: true });
     await say('Hajun', 'You kick the Jegi with one foot. Look!', '한 발로 제기를 차는 거야. 봐!');
@@ -2562,6 +2564,7 @@ function s1jegi() {
       giveTo('olivia', '🪶 Olivia에게 제기를 줘요', async () => {
         await say('Hajun', 'Try again, Olivia.', '다시 해 봐, Olivia.');
         await say('Olivia', 'Now I can do it!', '이제 할 수 있어!');
+        await ask('', 'You kick the Jegi with ______.', 'Hajun은 제기를 어떻게 찬다고 했나요?', ['one foot', 'two hands', 'a stick', 'your head'], { sayIt: false });
         const hp = NPC.hajun.g.position; const j = jegiModel(1.4); j.position.set(hp.x, 2.05, hp.z); addDecor(j);
         puff(hp.x, 2.8, hp.z, 'Uh-oh!');
         await say('Olivia', "Uh-oh! Hajun, I'm sorry.", '어머! 하준아, 미안해.');
@@ -2614,8 +2617,8 @@ function s2pt1() {
   NPC.guide.talk = async () => {
     mark('guide', false); NPC.guide.talk = null;
     await say('Ms. Han', "Great job! Let's play a game. Listen and pick up the card first!", '잘했어요! 놀이를 해요. 잘 듣고 카드를 먼저 집으세요!');
-    await say('', '', 'Play Together 1 · 카드 먼저 집기 🃏 선생님의 질문을 듣고, 바닥에 놓인 카드 중 알맞은 카드로 달려가세요! (3판)', { btn: '시작!' });
-    stageState.round = 0; stageState.targets = shuffle(L.cultures).slice(0, 3);
+    await say('', '', 'Play Together 1 · 카드 먼저 집기 🃏 선생님의 질문을 듣고, 바닥에 놓인 카드 중 알맞은 카드로 달려가세요! (4판)', { btn: '시작!' });
+    stageState.round = 0; stageState.targets = shuffle(L.cultures).slice(0, 4);
     await pt1Round();
   };
 }
@@ -2637,7 +2640,7 @@ async function pt1Round() {
     }, { y: 0.9, r: 1.0, spin: 0.6 });
     it.word = cu.id;
   });
-  setObj(`🃏 ${stageState.round + 1}/3판 · 알맞은 카드를 집어요`, () => { const it = items.find(i => i.alive && i.word === stageState.target); return S.koHelp && it ? [it.x, it.z] : null; });
+  setObj(`🃏 ${stageState.round + 1}/4판 · 알맞은 카드를 집어요`, () => { const it = items.find(i => i.alive && i.word === stageState.target); return S.koHelp && it ? [it.x, it.z] : null; });
 }
 async function pt1Got(c) {
   busy = true; stageState.target = null;
@@ -2647,7 +2650,7 @@ async function pt1Got(c) {
     await ask('나', `🃏 ${c.emoji} ${c.id} 카드를 집었어요! 대답해요.`, `${jo(c.ko, '은', '는')} 한국의 전통 ${jo(c.kindKo, '이에요', '예요')}.`, kindAns(c.kind, 'Yes, I do. '), { me: true });
     await say('Tom', "No, I don't.", '(카드를 못 집은 팀) 아니, 몰라.');
     stageState.round++;
-    if (stageState.round < 3) await pt1Round();
+    if (stageState.round < 4) await pt1Round();
     else { await say('Ms. Han', 'You win! Wonderful!', '여러분 팀이 이겼어요! 훌륭해요!'); nextStage(); }
   } finally { busy = false; }
 }
@@ -2660,6 +2663,7 @@ function stage3() {
     mark('kai', false); NPC.kai.talk = null;
     await say('Kai', "Wow, they're dancing.", '와, 춤추고 있어.');
     await ask('나', 'Kai가 되어 Nara에게 훌라에 관해 알고 있는지 물어보세요.', '알맞은 질문을 고르세요.', KQ('hula'), { me: true });
+    await ask('', 'What are they doing?', '무용수들은 무엇을 하고 있나요?', ["They're dancing.", "They're eating.", "They're sleeping.", "They're playing Tuho."], { sayIt: false });
     await say('Nara', "Yes, I do. It's a traditional Hawaiian dance.", '응, 알고 있어. 그건 하와이의 전통 춤이야.', { listen: true });
     await ask('', 'How did Nara explain hula?', '나라는 훌라를 무엇이라고 설명했나요?', ["It's a traditional Hawaiian dance.", "It's a traditional Korean dance.", "It's a traditional African drum."]);
     await say('Kai', 'That\'s right. I learned hula from my cousin before.', '맞아. 전에 사촌에게 훌라를 배웠어.');
@@ -2681,6 +2685,7 @@ function s3djembe() {
     await ask('나', 'Joel이 되어 젬베를 설명해 주세요. 🥁', '젬베는 아프리카의 전통 북이에요.', ["It's a traditional African drum. It makes great sounds.", "It's a traditional Hawaiian dance.", "It's a traditional Korean cookie.", "It's a traditional Korean house."], { me: true });
     await say('Rani', 'I want to play it.', '나 쳐 보고 싶어.');
     await say('Staff', 'You hit it with your hands and fingers.', '손과 손가락으로 치면 돼요.');
+    await ask('', 'You hit the djembe with your ______ and fingers.', '젬베는 무엇으로 치나요?', ['hands', 'feet', 'sticks', 'head'], { sayIt: false });
     await say('', '', '🥁 입구 쪽 선반의 작은 젬베를 가져다 Rani에게 주세요.', { btn: '가져올게!' });
     closeDlg();
     fetchItem('djembe', DJ_SHELF.x, DJ_SHELF.z - 0.9, null, '🥁 djembe', '🥁 선반에서 <b>젬베</b>를 가져와요', () => {
@@ -2705,6 +2710,7 @@ function s3tuho() {
     await ask('나', '하준이에게 투호에 관해 알고 있는지 물어보세요. 🏹', '알맞은 질문을 고르세요.', KQ('Tuho'), { me: true });
     await say('Hajun', "No, I don't.", '아니, 몰라.', { listen: true });
     await ask('나', '투호를 설명해 주세요.', '투호는 한국의 전통 놀이예요.', kindAns('game'), { me: true });
+    await ask('', 'Tuho is a traditional Korean ______.', '투호는 어떤 전통문화인가요?', ['game', 'cookie', 'house', 'drum'], { sayIt: false });
     await say('Hajun', "Let's play Tuho!", '투호 놀이 하자!');
     await say('', '', '🏹 화살 바구니에서 화살을 가져와 파란 항아리에 던져 넣으세요.', { btn: '해 볼게!' });
     closeDlg();
@@ -2730,7 +2736,7 @@ function s3pt2() {
   NPC.nara.talk = async () => {
     mark('nara', false); NPC.nara.talk = null;
     await say('Nara', "Let's play a card game! Collect three same cards.", '카드 놀이 하자! 같은 카드 세 장을 모아 봐.');
-    for (const c of shuffle(L.cultures).slice(0, 2)) {
+    for (const c of shuffle(L.cultures).slice(0, 3)) {
       const qs = (x) => [x, ...shuffle(L.cultures.map(y => y.id).filter(y => y !== x)).slice(0, 3)].map(y => `Do you know anything about ${y}?`);
       await say('', '', `🃏 내 카드: ${c.emoji} ${c.id} ×2  ·  한 장만 더 모으면 돼요!`, {});
       await ask('나', `Olivia에게 ${c.emoji} 카드를 달라고 물어보세요.`, `${c.ko}에 관해 알고 있는지 물어요.`, qs(c.id), { me: true });
@@ -2814,6 +2820,7 @@ function stage5() {
     for (const [e, w] of shuffle(PZ).slice(0, 2)) await ask('', `${e}  →  ______`, '그림에 알맞은 단어', [w, ...PZ.filter(p => p[1] !== w).map(p => p[1])], { sayIt: true });
     await say('', '', '📖 All About Kiwis · 키위 과일에 관한 글을 읽어요.', { btn: '읽기' });
     await readLines(L.reading.fruit);
+    await ask('', 'The name, kiwi, came from the kiwi ______.', '키위라는 이름은 무엇에서 왔나요?', ['bird', 'fruit', 'house'], { sayIt: false });
     await ask('', "The kiwi fruit: It's from New Zealand.", '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: "It's from ______." });
     await ask('', "The kiwi fruit: It's sweet and sour.", '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
     closeDlg();
@@ -2822,6 +2829,7 @@ function stage5() {
       mark('ranger', false); NPC.ranger.talk = null;
       await readLines(L.reading.bird);
       await ask('', 'The kiwi bird: It lives only in China.', '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: 'It lives only in ______.' });
+      await ask('', 'The kiwi bird can fly.', '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: "It can't fly. But it can run fast." });
       await ask('', 'The kiwi bird: It can run fast.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
       await say('', '', 'After You Read · 글의 내용에 맞게 대화를 완성해요.', { btn: '시작' });
       await ask('나', 'Do you ______ anything about the kiwi fruit?', '빈칸에 알맞은 말', ['know', 'like', 'have'], { sayIt: false });
@@ -2842,6 +2850,7 @@ function stage6() {
     await say('Diego', 'Hi! Read my writing about Peru!', '안녕! 페루에 관한 내 글을 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', 'Where is the chullo from?', '추요는 어느 나라에서 왔나요?', ["It's from Peru.", "It's from Korea.", "It's from China."]);
+    await ask('', 'What does the chullo have?', '추요에는 무엇이 있나요?', ['It has long ears.', 'It has a long tail.', 'It has a red roof.'], { sayIt: false });
     await ask('', 'When do people wear the chullo?', '사람들은 언제 추요를 쓰나요?', ['In winter.', 'In summer.', 'At night.']);
     await say('Diego', 'Now, write about a traditional culture!', '이제 소개하고 싶은 전통문화에 관해 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

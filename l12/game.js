@@ -2422,6 +2422,11 @@ const AGREE = 'I think so, too.', DISAGREE = "I don't think so.";
 const zoneHandlers = {};
 let stageState = {};
 
+// [분량 +30%] 교과서 표현으로 늘린 자료
+if (!L._more) {
+  L._more = 1;
+  L.sentences.push({ en: "That's a good idea.", ko: '좋은 생각이야.' }, { en: "I think it's expensive.", ko: '나는 그것이 비싸다고 생각해.' });
+}
 const STAGES = [
   { title: '1. 눈 축제 나들이', book: 'Fun Talk 1', start: stage1 },
   { title: '2. 의견 시장', book: 'Listen and Do · Play Together 1', start: stage2 },
@@ -2479,6 +2484,7 @@ function stage1() {
     await readLines(L.funTalk1.slope);
     await ask('나', 'Kai가 되어 대답해요.', '😴 Kai는 아이스 쇼가 지루해 보여요. 알맞은 말을 고르세요.', ["I don't think so. I think it looks boring.", 'I think so, too.', "It's 5,000 won.", "I'm faster than you."], { me: true, hint: "동의하지 않을 때: I don't think so." });
     await ask('', 'What does Kai think about the ice show?', 'Kai는 아이스 쇼에 관해 어떻게 생각하나요?', ['It looks boring.', 'It looks fun.', 'It looks easy.', 'It looks cheap.']);
+    await ask('나', 'Kai의 형이 되어 물어보세요.', '동생에게 아이스 쇼에 대한 의견을 물어봐요.', ['What do you think?', 'How about going hiking?', "I'll miss you.", 'How much is it?'], { me: true });
     await say('Brother', 'How about going hiking in the snow forest?', '눈 숲으로 하이킹 가는 게 어때?');
     await ask('나', 'Kai가 되어 형의 제안에 대답해요. 🥾', 'Kai는 하이킹이 재미있을 것 같대요.', ["Oh, that sounds fun. Let's go hiking.", "I don't think so. I think it looks boring.", 'This is cheap.', "It's warm in here."], { me: true });
     await say('', '', '🌲 북쪽 Snow Forest 꼭대기의 주황 깃발까지 함께 걸어가요!', { btn: '출발!' });
@@ -2541,7 +2547,7 @@ function s2pt1() {
     mark('lee', false); NPC.lee.talk = null;
     await say('Ms. Lee', "Let's play a game! Look at the card and listen to my opinion.", 'Play Together 1 · 선택 대결 놀이! 카드를 보고 내 의견을 들어요.');
     await say('', '', '화이트보드에 그린 내 얼굴(🙂 동의 / 🙁 동의하지 않음)에 맞게 대답해요.', { btn: '좋아요!' });
-    for (const c of shuffle(L.cards).slice(0, 4)) {
+    for (const c of shuffle(L.cards).slice(0, 6)) {
       const agree = Math.random() < 0.5;
       await ask('Ms. Lee', `${c.pic}  ${c.en} What do you think?`, `내 화이트보드: ${agree ? '🙂 동의해요' : '🙁 동의하지 않아요'} → 알맞은 대답은?`, [AGREE, DISAGREE, 'What do you think?'], { right: agree ? AGREE : DISAGREE, me: true, speakQ: true });
     }
@@ -2577,6 +2583,7 @@ async function s3video() {
   await say('Hajun', 'This video is nice. What do you think, Joel?', '이 영상 멋지다. Joel, 너는 어떻게 생각해?');
   await ask('나', 'Joel이 되어 대답해요. 😑', 'Joel은 영상이 조금 심심하대요.', ["Umm.... I think it's boring.", "That's a good idea.", 'Congratulations, everyone!', "I'll miss our teacher."], { me: true });
   await ask('', 'What does Joel think about the video?', 'Joel은 영상에 관해 어떻게 생각하나요?', ["It's boring.", "It's fun.", "It's easy.", "It's expensive."]);
+  await ask('', 'Does Joel like the video?', 'Joel은 영상을 좋아하나요?', ['No, he thinks it is boring.', 'Yes, he thinks it is fun.', 'Yes, he thinks it is easy.'], { sayIt: false });
   await say('Hajun', 'How about adding music to the video?', '영상에 음악을 넣는 게 어때?');
   await ask('나', 'Rani가 되어 하준이의 제안에 대답해요. 🎵', '제안에 동의하는 말을 골라요.', ["That's a good idea. I think it looks easy.", "I don't think so. I think it's boring.", "It's already February.", 'This is cheap.']);
   await say('Joel', "I think so, too. I can do it now.", '나도 그렇게 생각해. 지금 바로 할 수 있어.');
@@ -2606,7 +2613,7 @@ function s3talk() {
   NPC.smith.talk = async () => {
     mark('smith', false); NPC.smith.talk = null;
     await say('Ms. Smith', 'Read the words and say your opinion.', 'Read and Talk · 낱말을 읽고 의견을 말해 봐요.');
-    for (const r of shuffle(L.readTalk).slice(0, 3)) {
+    for (const r of shuffle(L.readTalk).slice(0, 5)) {
       const w = WD[r.word];
       await ask('Ms. Smith', `${r.pic}`, `알맞은 낱말은? (${w.ko})`, [w.id, w.opp, ...shuffle(L.words.map(x => x.id).filter(x => x !== w.id && x !== w.opp)).slice(0, 1)], { sayIt: true });
     }
@@ -2702,6 +2709,7 @@ function stage5() {
     await say('', '', 'Before You Read · 의견을 나타내는 문장(I think ~ / I don\'t think so.)에 귀 기울이며 읽어요.', { btn: '읽기 시작' });
     await readLines(L.reading.p1);
     await ask('', 'Leo thinks the woman is happy.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
+    await ask('', 'Who thinks the woman is happy?', '여자가 행복하다고 생각하는 사람은 누구인가요?', ['Leo', 'Ava', 'Both of them'], { sayIt: false });
     await ask('', 'Ava thinks the woman is happy, too.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { right: '❌ X (틀려요)', noShuffle: true, sayIt: false, hint: "Ava: I don't think so. I think she's sad." });
     closeDlg();
     setObj('🖼️ 오른쪽 그림 앞의 <b>Zoe</b>에게 가요', npcAt('zoe')); mark('zoe');
@@ -2733,6 +2741,7 @@ function stage6() {
     mark('emma', false);
     await say('Emma', "Let's talk about computer games!", '컴퓨터 게임에 관해 이야기해 보자!');
     await readLines(L.writeSample);
+    await ask('', 'What is Emma talking about?', 'Emma가 이야기하는 주제는?', ['Computer games', 'Riding a bike', 'The ice show'], { sayIt: false });
     await ask('', 'Which sentence is a reason for "good"?', '컴퓨터 게임이 좋다는 의견을 뒷받침하는 문장은?', ['There are some good games for students.', "You don't play outside often.", "You don't talk with your family often.", 'Sometimes you play computer games too much.']);
     await ask('', 'Which sentence is a reason for "bad"?', '컴퓨터 게임이 나쁘다는 의견을 뒷받침하는 문장은?', ["You don't talk with your family often.", 'Playing computer games is fun.', 'There are some good games for students.', 'You can get good ideas from computer games.']);
     await say('Emma', 'Now, write your opinion!', '이제 컴퓨터 게임에 관한 내 의견을 글로 써 봐!', { btn: '글쓰기 ✏️' });

@@ -2432,11 +2432,13 @@ function stage1() {
     await ask('나', '나라 대신 Jenny에게 몇 학년인지 물어보세요.', '알맞은 질문을 고르세요.', GQ, { me: true, hint: 'grade = 학년' });
     await say('Jenny', "I'm in the second grade.", '나는 2학년이야.', { listen: true });
     await ask('', 'Jenny is in the ______ grade.', 'Jenny는 몇 학년인가요?', ['second', 'first', 'sixth', 'fourth'], { hint: '다시 듣기 🔊 를 눌러 보세요.' });
+    await ask('', 'Kai says, "This is my ______, Jenny."', 'Jenny는 Kai의 누구인가요?', ['cousin', 'teacher', 'sister', 'friend'], { sayIt: false });
     await say('Nara', 'Nice to meet you.', '만나서 반가워.');
     await say('Jenny', 'Nice to meet you, too.', '나도 만나서 반가워.');
     await ask('나', '이번에는 Kai에게 몇 학년인지 물어보세요.', '알맞은 질문을 고르세요.', GQ, { me: true });
     await say('Kai', "I'm in the sixth grade.", '나는 6학년이야.', { listen: true });
     await ask('', 'Kai is in the ______ grade.', 'Kai는 몇 학년인가요?', ['sixth', 'second', 'fifth', 'third']);
+    await ask('나', '처음 만난 친구가 "Nice to meet you."라고 하면 뭐라고 답할까요?', '알맞은 대답을 고르세요.', ['Nice to meet you, too.', "I'm in the second grade.", 'Good night.', "I'm sorry?"], { me: true });
     await say('Kai', "Oh, I'm late. Bye, Jenny!", '앗, 늦었다. 안녕, Jenny!');
     await say('Jenny', 'Kai! You have my bag!', 'Kai! 오빠가 내 가방을 갖고 있어!');
     await say('', '', '🎒 Kai가 Jenny의 가방을 놓고 뛰어갔어요! 가방을 주워서 Jenny의 교실에 갖다 주세요. 교실 문 위의 영어 이름표를 잘 읽어 보세요.', { btn: '알겠어요!' });
@@ -2481,6 +2483,7 @@ function stage2() {
         await say(s.name, 'Hi! I\'m new here.', '안녕! 나는 여기 처음 왔어.');
         await ask('나', `${s.name}에게 몇 학년인지 물어보세요.`, '알맞은 질문을 고르세요.', GQ, { me: true });
         await say(s.name, `I'm in the ${s.grade} grade.`, '잘 듣고 기억하세요! (🔊 다시 듣기 가능)', { listen: true, koAlways: true });
+        await ask('', `${s.name} is in the ______ grade.`, `${s.name}는 몇 학년인가요?`, [s.grade, ...shuffle(L.grades.filter(g => g !== s.grade)).slice(0, 3)], { hint: '🔊 다시 듣기를 눌러 보세요.' });
         await say(s.name, 'Can you take me to my classroom?', '내 교실에 데려다줄래?', { btn: '따라와!' });
         closeDlg();
         stageState.following = s.id; NPC[s.id].follow = true; mark(s.id, false);
@@ -2504,6 +2507,7 @@ function stage2() {
           mark('white', false);
           await say('Ms. White', 'Great job! Now, line up in order. First grade to sixth grade!', '잘했어! 이제 1학년부터 6학년까지 순서대로 줄을 서 볼까?');
           await orderTask('', 'first → sixth: 학년 순서대로 누르세요', 'Play Together 1 · 학년 순서대로 줄 서기', L.grades.slice());
+          await orderTask('', 'sixth → first: 거꾸로 순서대로 누르세요', 'Play Together 1 · 6학년부터 1학년까지 거꾸로 줄 서기', L.grades.slice().reverse());
           await say('Ms. White', 'Wonderful! You know all the grades.', '훌륭해! 학년을 모두 아는구나.');
           nextStage();
         };
@@ -2532,6 +2536,8 @@ function stage3() {
     await say('Joel', "I'm in the badminton club. I can play badminton very well.", '나는 배드민턴 동아리야. 나는 배드민턴을 아주 잘 쳐.', { listen: true });
     await ask('', 'Who is in the cooking club?', '요리 동아리는 누구일까요?', ['Olivia', 'Hajun', 'Joel']);
     await ask('', 'Hajun is in the ______ club.', '하준이는 무슨 동아리일까요?', ['book', 'cooking', 'badminton', 'dance']);
+    await ask('', 'Joel is in the ______ club.', 'Joel은 무슨 동아리일까요?', ['badminton', 'book', 'cooking', 'guitar']);
+    await ask('', 'Hajun likes reading ______ books.', '하준이가 좋아하는 책은?', ['science', 'story', 'history', 'cooking']);
     await say('Hajun', 'Oh no! The club signs fell down!', '이런! 동아리 이름표가 다 떨어졌어!');
     await say('', '', '학교 곳곳에 떨어진 동아리 이름표 6장을 주워서, 알맞은 동아리 방(양쪽 부스)에 붙여 주세요. 방 안의 물건을 잘 보면 무슨 동아리인지 알 수 있어요!', { btn: '찾으러 가자!' });
     closeDlg();
@@ -2615,7 +2621,7 @@ function spawnSentence() {
     it.word = w;
   });
   drawSentenceBar();
-  setObj(`🧱 문장 ${stageState.si + 1}/4: <b>${sen.ko}</b>`, nearestNeeded);
+  setObj(`🧱 문장 ${stageState.si + 1}/${L.sentences.length}: <b>${sen.ko}</b>`, nearestNeeded);
 }
 function nearestNeeded() {
   const w = stageState.words && stageState.words[stageState.wi];
@@ -2650,6 +2656,11 @@ function stage5() {
     julia: ['Julia is in the ______ club.', 'Julia는 무슨 동아리인가요?', ['soccer', 'cooking', 'book', 'dance']],
     kamal: ['Kamal wants to be ______.', 'Kamal의 장래 희망은?', ['an animal doctor', 'a writer', 'a cook', 'a soccer player']]
   };
+  const q2 = {
+    miso: ['Miso likes cooking and eating ______.', '미소가 좋아하는 것은?', ['bibimbap', 'pizza', 'soccer', 'books']],
+    julia: ['Julia likes playing ______ with her friends.', 'Julia가 친구들과 하는 것은?', ['soccer', 'badminton', 'the guitar', 'games']],
+    kamal: ['Kamal is from ______.', 'Kamal은 어느 나라에서 왔나요?', ['India', 'France', 'Korea', 'Japan']]
+  };
   for (const id of ['miso', 'julia', 'kamal']) {
     NPC[id].talk = async () => {
       const w = W[id];
@@ -2657,6 +2668,7 @@ function stage5() {
       await lines(w.name, w.lines);
       if (stageState.read[id]) { closeDlg(); return; }
       await ask('', ...q[id], { hint: '🔊 다시 듣기 또는 친구에게 다시 말을 걸어 보세요.' });
+      await ask('', ...q2[id], { sayIt: false });
       stageState.read[id] = 1; mark(id, false); closeDlg();
       const n = Object.keys(stageState.read).length;
       if (n < 3) setObj(`🌏 세 친구의 소개를 들어요 (${n}/3)`, meetLeft);
@@ -2686,6 +2698,8 @@ function stage6() {
     mark('jiho', false);
     await say('Jiho', 'Read my writing!', '내 글을 읽어 줘!');
     await lines('Jiho', L.jiho);
+    await ask('', 'Jiho lives in ______, Korea.', '지호는 어디에 사나요?', ['Seoul', 'Busan', 'Jeju'], { sayIt: false });
+    await ask('', 'Jiho likes ______ books.', '지호가 좋아하는 것은?', ['reading', 'cooking', 'writing'], { sayIt: false });
     await ask('', 'What does Jiho want to be?', '지호의 장래 희망은?', ['a writer', 'a teacher', 'a cook']);
     await say('Jiho', 'Now, write about you!', '이제 너를 소개하는 글을 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

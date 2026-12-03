@@ -2462,6 +2462,11 @@ ui.spk.onclick = () => lastSpeech && speak(...lastSpeech);
 ui.peek.onclick = () => { ui.en.classList.remove('hidden'); ui.peek.style.display = 'none'; };
 
 // ---------------- 단계 (미션) ----------------
+// [분량 +30%] 교과서 표현으로 늘린 자료
+if (!L._more) {
+  L._more = 1;
+  L.sentences.push({ en: 'Why are you worried?', ko: '너는 왜 걱정하니?' }, { en: 'Because I have a math quiz.', ko: '왜냐하면 나는 수학 퀴즈가 있기 때문이야.' });
+}
 const zoneHandlers = {};
 let stageState = {};
 
@@ -2517,11 +2522,13 @@ function stage1() {
     await ask('', 'Why is Olivia happy?', 'Olivia가 기분이 좋은 이유는 무엇인가요?', ['She won the soccer game.', 'She made a new friend.', 'She has a math quiz.', 'Her friend moved to a new city.'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
     await ask('나', '엄마가 되어 Olivia에게 알맞은 말을 해 주세요. 🏆', '축구 경기에서 이긴 Olivia에게!', ['Congratulations!', "Don't worry.", "That's too bad.", 'Go to bed early.'], { me: true });
     await say('Olivia', 'Thank you, Mom.', '고마워요, 엄마.');
+    await ask('', 'How does Olivia feel?', 'Olivia의 기분은 어떤가요?', ['She is happy.', 'She is sad.', 'She is tired.', 'She is upset.'], { sayIt: false });
     placeNPC('ben', -27, -0.6, -Math.PI / 2); setFace('ben', '😠');
     await say('', '', '😠 Olivia의 동생 Ben이 화난 얼굴로 방에서 나왔어요.', {});
     await ask('나', '엄마가 되어 Ben에게 속상한 이유를 물어보세요. 😠', '알맞은 질문을 고르세요.', whyChoices('upset', 'Ben'), { me: true, hint: 'Ben의 얼굴 😠 = upset' });
     await say('Ben', 'Because Max broke my airplane.', '왜냐하면 Max가 내 비행기를 망가뜨렸어요.', { listen: true });
     await ask('', "Who broke Ben's airplane?", 'Ben의 비행기를 망가뜨린 것은 누구인가요?', ['🐶 Max', '👧 Olivia', '👩 Mom', '👦 Ben'], { sayIt: false });
+    await ask('나', '엄마가 되어 Ben에게 말해요.', '엄마는 비행기 이야기를 처음 들어요.', ['Airplane?', 'Congratulations!', 'Good for you!', 'I stayed up late.'], { me: true });
     await say('Mom', 'Airplane?', '비행기?');
     await say('Ben', 'Yes, I made it yesterday. It was my homework.', '네, 어제 만들었어요. 숙제였어요.');
     await say('Olivia', 'Let me see. I can fix it.', '어디 보자. 내가 고칠 수 있어.');
@@ -2556,6 +2563,7 @@ function s1plane() {
       mark('ben', false); NPC.ben.talk = null; held = null; refreshHUD(); good(); setFace('ben', '😄');
       await say('Ben', 'Good job, Max.', '잘했어, Max.');
       puff(dog.position.x, 1.4, dog.position.z, 'Woof! 🐾');
+      await ask('', 'Who can fix the airplane?', '비행기를 고칠 수 있다고 한 사람은 누구인가요?', ['Olivia', 'Mom', 'Max'], { sayIt: false });
       await ask('', 'Why was Ben upset?', 'Ben은 왜 속이 상했었나요? (Fun Talk 1 확인)', ['Because Max broke his airplane.', 'Because he won the soccer game.', 'Because he has a math quiz.', 'Because he stayed up late.']);
       await say('', '', '✈️ Fun Talk 1 완료! Olivia는 축구 경기에서 이겨서 행복(happy)했고, Ben은 Max가 비행기를 망가뜨려서 속상(upset)했어요.', { btn: '다음 미션 ▶' });
       nextStage();
@@ -2603,7 +2611,7 @@ function s2pt1() {
     mark('teacher', false); NPC.teacher.talk = null;
     await say('Ms. Lee', "You did it! Now, let's play a game. Find the missing picture!", '해냈어요! 이제 사라진 그림 찾기 놀이를 해요!');
     const all = L.reasons.map(r => `${FE[r.feel].emoji}${r.pic}`).join('   ');
-    for (const miss of shuffle(L.reasons).slice(0, 2)) {
+    for (const miss of shuffle(L.reasons).slice(0, 3)) {
       await say('Ms. Lee', '', `👀 그림 5개를 잘 기억하세요!\n${all}`, { btn: '기억했어요!' });
       const four = L.reasons.filter(r => r !== miss).map(r => `${FE[r.feel].emoji}${r.pic}`).join('   ');
       await ask('나', `${four}   ❔`, 'Play Together 1 · 사라진 감정 찾기: 사라진 그림에 알맞은 질문을 하세요.', whyChoices(miss.feel), { me: true });
@@ -2652,9 +2660,11 @@ function s3school() {
     await say('', '', '🙋 다음 날 학교 교실이에요. 이번에는 내가 Nara예요. Kai가 피곤해 보여요.', { btn: '좋아요!' });
     await say('Nara', "You don't look well. What's wrong?", '안색이 안 좋아 보여. 무슨 일 있니?');
     await say('Kai', "I'm very tired.", '나 너무 피곤해.');
+    await ask('나', 'Nara가 되어 Kai를 걱정해 주세요.', '안색이 안 좋은 친구에게 할 말은?', ["You don't look well. What's wrong?", 'Congratulations!', 'Good for you!', 'I won the soccer game.'], { me: true });
     await ask('나', 'Nara가 되어 Kai에게 피곤한 이유를 물어보세요. 😴', '알맞은 질문을 고르세요.', whyChoices('tired'), { me: true, hint: 'Kai의 얼굴 😴 = tired' });
     await say('Kai', 'Because I stayed up late last night. I studied for the math quiz.', '왜냐하면 어젯밤 늦게까지 깨어 있었거든. 수학 퀴즈 공부를 했어.', { listen: true });
     await ask('', 'Why is Kai tired?', 'Kai가 피곤한 이유는 무엇인가요?', ['He stayed up late last night.', 'He won the soccer game.', 'His sister broke his robot.']);
+    await ask('', 'Why did Kai study late last night?', 'Kai는 왜 어젯밤 늦게까지 공부했나요?', ['He had a math quiz.', 'He had a soccer game.', 'He had a new friend.'], { sayIt: false });
     await say('Joel', 'Math quiz? The math quiz is tomorrow.', '수학 퀴즈? 수학 퀴즈는 내일이야.');
     await say('Kai', 'Really?', '정말?');
     await say('Joel', 'Yes. We have the science quiz today.', '응. 오늘은 과학 퀴즈가 있어.');
@@ -2669,7 +2679,7 @@ function s3pt2() {
   NPC.joel.talk = async () => {
     mark('joel', false); NPC.joel.talk = null;
     await say('Joel', "Let's play a game! I'll make a face. Ask me why.", '놀이하자! 내가 표정을 지을게. 왜 그런지 물어봐.');
-    for (const f of shuffle(L.faces).slice(0, 4)) {
+    for (const f of shuffle(L.faces).slice(0, 5)) {
       setFace('joel', FE[f.feel].emoji);
       await ask('Joel', FE[f.feel].emoji, 'Play Together 2 · 얼굴 표정 짓기: Joel의 표정을 보고 알맞은 질문을 고르세요.', whyChoices(f.feel), { me: true });
       await say('Joel', f.because, '잘 들어 보세요. (🔊 다시 듣기)', { listen: true, koAlways: true });
@@ -2692,6 +2702,7 @@ function stage4() {
     await say('Olivia', "Let's read and match first!", '먼저 읽고 짝을 맞춰 봐요!');
     await ask('Olivia', 'Why are you tired?', 'Read and Play · 감정 꽃밭: 알맞은 대답을 고르세요.', ['Because I stayed up late last night.', 'Because I won the soccer game.', 'Because my sister broke my cup.'], { speakQ: true });
     await ask('Olivia', 'Why are you worried?', 'Read and Play · 감정 꽃밭: 알맞은 대답을 고르세요.', ['Because I have a math quiz.', 'Because I won the soccer game.', 'Because I made a new friend.'], { speakQ: true });
+    await ask('Olivia', 'Why are you upset?', 'Read and Play · 감정 꽃밭: 알맞은 대답을 고르세요.', ['Because my brother broke my robot.', 'Because I won the soccer game.', 'Because I stayed up late.'], { speakQ: true });
     await say('Olivia', "Now, let's make sentences with word blocks!", '이제 단어 블록으로 문장을 만들어 봐요!');
     await say('', '', '마을 가운데에 단어 블록이 떠 있어요. 문장 순서대로 블록에 부딪혀서 모으세요. 대문자로 시작하는 단어가 첫 단어예요!', { btn: '시작!' });
     closeDlg(); stageState.si = 0; spawnSentence();
@@ -2758,18 +2769,21 @@ function stage5() {
     await ask('', '🤝🙂  ______', '그림에 알맞은 어구', ['make a new friend', 'go to a new school', 'move to a new city']);
     setFace('poet', '😢');
     await readLines(L.reading.blue);
+    await ask('', 'Who is the poem about? Blue 💙', '파랑 정원의 글을 읽고 알맞은 답을 고르세요.', ['A girl who will move to a new city.', 'A boy who won a game.', 'A girl who made a new friend.'], { sayIt: false });
     await ask('', 'I will miss my best friend, Judy.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
     closeDlg(); poetAt('gray'); setFace('poet', null);
     setObj('🩶 가운데 <b>Gray</b> 정원의 <b>Poet</b>에게 가요', npcAt('poet')); mark('poet');
     NPC.poet.talk = async () => {
       mark('poet', false); NPC.poet.talk = null; setFace('poet', '😟');
       await readLines(L.reading.gray);
+      await ask('', 'Why is the girl worried? – Because she will go to a new ______.', '회색 정원의 글을 읽고 빈칸에 알맞은 말', ['school', 'city', 'friend'], { sayIt: false });
       await ask('', 'I will go to a new school. I will meet old friends.', '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: 'I will meet ______ people.' });
       closeDlg(); poetAt('yellow'); setFace('poet', null);
       setObj('💛 오른쪽 <b>Yellow</b> 정원의 <b>Poet</b>에게 가요', npcAt('poet')); mark('poet');
       NPC.poet.talk = async () => {
         mark('poet', false); NPC.poet.talk = null; setFace('poet', '😄');
         await readLines(L.reading.yellow);
+        await ask('', 'Kate is a new friend.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
         await ask('', "Kate is in my class.", '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
         await say('', '', 'After You Read A · 색깔이 나타내는 감정을 골라요.', { btn: '시작' });
         await ask('', 'Blue 💙', '파랑은 어떤 감정일까요?', ['sad', 'happy', 'worried']);
@@ -2799,6 +2813,7 @@ function stage6() {
       await say('Friend', p.comment, `💬 친구의 댓글 · ${p.tags}`);
     }
     await ask('', 'Why is Alex upset?', 'Alex가 속상한 이유는?', ['Because his sister broke his bike.', 'Because he won the soccer game.', 'Because he has a math quiz.']);
+    await ask('', 'Why is Alex upset?', '한 번 더! 알맞은 대답을 고르세요.', ['Because his sister broke his bike.', 'Because he stayed up late.', 'Because he made a new friend.']);
     await ask('', 'Alex won the soccer game. What did the friend say?', '친구는 어떤 댓글을 달았나요?', ['Good for you!', "Don't worry.", "That's too bad."]);
     await say('Alex', 'Now, write your own post about today!', '이제 오늘 나의 기분과 그 이유를 글로 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();

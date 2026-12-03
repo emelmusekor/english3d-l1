@@ -28,14 +28,15 @@ window.LESSON = {
     { id: 'c4', name: 'Ben',  girl: false, food: 'chicken sandwich', shirt: 0xffb300 }
   ],
   // Play Together 1: 같은 음식 주문하기 (듣고 고르기)
-  pt1: ['tomato spaghetti', 'potato pizza', 'lemon juice'],
+  pt1: ['tomato spaghetti', 'potato pizza', 'lemon juice', 'beef steak', 'fruit salad'],
 
   // 미션 3: Play Together 2 맛 찾기
   tastes: [
     { food: 'lemon juice',      short: 'juice',    taste: 'sour',  face: '🍋😖', cue: '얼굴이 저절로 찡그려져요!' },
     { food: 'chocolate cake',   short: 'cake',     taste: 'sweet', face: '🍰😋', cue: '설탕 맛이 가득해요!' },
     { food: 'cheese pizza',     short: 'pizza',    taste: 'salty', face: '🍕🧂', cue: '소금 맛이 나요!' },
-    { food: 'chicken sandwich', short: 'sandwich', taste: 'hot',   face: '🥪🥵', cue: '혀가 화끈화끈해요!' }
+    { food: 'chicken sandwich', short: 'sandwich', taste: 'hot',   face: '🥪🥵', cue: '혀가 화끈화끈해요!' },
+    { food: 'lemon candy',      short: 'candy',    taste: 'sweet', face: '🍬😋', cue: '입안이 달콤해요!' }
   ],
 
   // 미션 4: 문장 블록 (Write and Do)
@@ -43,7 +44,9 @@ window.LESSON = {
     { en: 'What would you like to have?', ko: '무엇을 먹고 싶니?' },
     { en: "I'd like to have a beef steak, please.", ko: '소고기 스테이크 주세요.' },
     { en: "How's your salad?", ko: '샐러드 맛이 어때?' },
-    { en: "It's sweet.", ko: '달콤해.' }
+    { en: "It's sweet.", ko: '달콤해.' },
+    { en: "I'd like to have some milk, too.", ko: '우유도 주세요.' },
+    { en: "How's your pizza?", ko: '피자 맛이 어때?' }
   ],
 
   // 미션 5: 배고픈 고양이 (Reading)

@@ -2512,9 +2512,11 @@ function stage1() {
     mark('rani', false); NPC.rani.talk = null;
     await readLines(L.funTalk1a);
     await ask('나', 'Rani가 되어 캔과 병을 모아 두자고 권유해 보세요. 🥫🧴', '알맞은 말을 고르세요.', ['Sounds good. How about putting the cans and bottles here?', "Sounds good. What's wrong?", 'Sounds good. I have a stomachache.', 'Sounds good. Go to bed early.'], { me: true });
+    await ask('', "Joel said, \"I'll put the ______ here.\"", 'Joel은 무엇을 여기에 두겠다고 했나요?', ['cans', 'bottles', 'papers', 'cups'], { sayIt: false });
     await say('Joel', "Okay. I'll put the cans here.", '좋아. 나는 캔을 여기에 둘게.');
     await say('Hajun', "I'll put the bottles here.", '나는 병을 여기에 둘게.');
     await say('Rani', "Great. Let's clean up.", '좋아. 청소하자.');
+    await ask('', 'Hajun said, "Look at the ______ on the grass."', 'Hajun은 잔디 위의 무엇을 보라고 했나요?', ['trash', 'flowers', 'music', 'water'], { sayIt: false });
     await ask('', 'Rani가 친구들에게 권유한 일은 무엇인가요?', 'Fun Talk 1 · 1번 문제', ['캔과 병을 여기에 모아 두기', '음악 공연 다시 보기', '물 마시러 가기', '사진 찍기'], { sayIt: false });
     await say('', '', '🥫🧴 잔디밭에 떨어진 캔 3개와 병 3개를 주워 오세요. 가까이 가면 주워져요.', { btn: '주울게!' });
     closeDlg();
@@ -2568,6 +2570,7 @@ function s1water() {
     await say('Hajun', "You're right.", '네 말이 맞아.');
     waterStream.visible = false; puff(FOUNT.x, 2, FOUNT.z, 'OFF'); beep('get');
     await say('Hajun', "Oh, you're using your bottle. That's great!", '오, 너는 네 물병을 쓰는구나. 멋지다!');
+    await ask('나', 'Hajun이 되어 목마르다고 말해요.', '알맞은 말을 고르세요.', ["Oh, I'm thirsty.", "Oh, I'm hungry.", "Oh, it's sour.", 'Oh, I have a fever.'], { me: true });
     await ask('', 'Hajun turned off the ______.', '하준이는 Joel의 권유를 듣고 무엇을 했나요?', ['water', 'light', 'TV', 'music'], { hint: '🚰' });
     await say('', '', '🌏 Fun Talk 1 완료! How about ~? 는 “~하는 게 어때?” 하고 권유하는 말이에요.', { btn: '다음 미션 ▶' });
     nextStage();
@@ -2628,6 +2631,7 @@ function stage3() {
     await say('Lily', "I'm doing my math homework.", '수학 숙제를 하고 있어.');
     await ask('나', 'Kai가 되어 Lily에게 권유해 보세요. 📺', '알맞은 말을 고르세요.', [HA('turning off the TV'), HA('watching TV'), HA('using a cup'), "What's wrong?"], { me: true });
     await say('Lily', 'Okay.', '알았어.');
+    await ask('', 'What is Lily doing?', 'Lily는 무엇을 하고 있었나요?', ['She is doing her math homework.', 'She is eating ice cream.', 'She is playing soccer.'], { sayIt: false });
     closeDlg();
     switchAt(TV.x + 1.9, -10.8, '📺 TV 옆 <b>OFF 스위치</b>를 눌러 TV를 꺼요', () => { setTV(false); good(); s3fridge(); });
   };
@@ -2642,6 +2646,7 @@ function s3fridge() {
     await say('', '', '🍦 Lily가 아이스크림을 꺼낸 뒤 냉장고 문을 닫지 않았어요.', {});
     await say('Mom', 'Lily, close the door, please.', 'Lily, 문 좀 닫아 주렴.');
     await say('Lily', 'Okay, Mom.', '네, 엄마.');
+    await ask('', 'Lily took ice cream and did not close the ______.', 'Lily가 닫지 않은 것은?', ['fridge door', 'window', 'TV', 'faucet'], { sayIt: false });
     await ask('나', '엄마가 되어 왜 문을 닫아야 하는지 말해요. ⚡', '알맞은 말을 고르세요.', ['Good. We should save energy.', 'Good. We should save water.', 'Good. We should recycle things.'], { me: true });
     closeDlg();
     switchAt(FRIDGE.x + 1.5, FRIDGE.z - 0.8, '🧊 <b>냉장고</b> 앞의 OFF 표시로 가서 문을 닫아요', () => { setFridge(false); good(); s3stairs(); });
@@ -2655,6 +2660,7 @@ function s3stairs() {
     await say('', '', '🛗 Kai가 엘리베이터 앞에 서 있어요.', {});
     await ask('나', 'Lily가 되어 Kai에게 권유해 보세요. 🪜', '알맞은 말을 고르세요.', ['Kai, h' + HA('using the stairs').slice(1), 'Kai, h' + HA('using a cup').slice(1), 'Kai, h' + HA('recycling paper').slice(1), 'Kai, h' + HA('turning off the water').slice(1)], { me: true });
     await say('Kai', 'Oh, okay.', '아, 알았어.');
+    await ask('', 'Kai is going to use the ______ instead of the elevator.', 'Kai는 엘리베이터 대신 무엇을 이용하나요?', ['stairs', 'bike', 'bus', 'car'], { sayIt: false });
     await ask('나', 'Lily가 되어 이유를 말해요.', '알맞은 말을 고르세요.', ['We should save energy.', 'We should recycle things.', 'We should save water.'], { me: true });
     placeNPC('kai', STAIR.x + 1.6, STAIR.z + 0.9, Math.PI / 2); puff(STAIR.x, 2.5, STAIR.z, '🪜');
     await say('', '', '🪜 Kai가 엘리베이터 대신 계단으로 가요.', {});
@@ -2688,7 +2694,7 @@ function s3pt2() {
     mark('kai', false); NPC.kai.talk = null;
     await say('Kai', "Let's play a card game! Show your card.", '카드 놀이를 하자! 네 카드를 보여 줘.');
     await say('', '', 'Read and Talk · Play Together 2 · 내 카드에 맞게 권유하고, 해야 하는 일을 말해요.', { btn: '시작!' });
-    for (const a of shuffle(L.actions).slice(0, 4)) {
+    for (const a of shuffle(L.actions).slice(0, 6)) {
       await ask('나', `🃏 내 카드: ${a.emoji}`, `${a.ko} 카드예요. 권유하는 말을 고르세요.`, [HA(a.id), ...otherActs(a.id).map(HA)], { me: true });
       await say('Kai', 'Okay.', '좋아.');
       await ask('나', `${HA(a.id)} We should ______.`, '해야 하는 일을 고르세요.', L.shoulds.map(s => s.id).sort((x, y) => (y === a.should) - (x === a.should)), { right: a.should, me: true, sayIt: false });
@@ -2765,6 +2771,7 @@ function stage5() {
     await say('', '', '📖 Let\'s Save the Earth · 권유하는 표현(How about ~?)에 귀 기울이며 읽어요.', {});
     await readLines(L.reading.moby);
     await ask('', "What's wrong with Moby?", '모비는 어디가 아픈가요?', ['Moby has a stomachache.', 'Moby has a headache.', 'Moby has a toothache.'], { sayIt: false });
+    await ask('', 'Dr. Shark says, "You ate many plastic ______."', '빈칸에 알맞은 말', ['bottles', 'cups', 'fish'], { sayIt: false });
     await ask('', 'Moby ate many ______.', '모비는 무엇을 많이 먹었나요?', ['plastic bottles', 'cookies', 'fish'], { sayIt: false });
     await ask('', 'What can we do for Moby?', 'After You Read A · 해결 방법을 고르세요.', ['🥫 ' + HA('recycling cans and bottles'), '💡 ' + HA('turning off the lights'), '🪜 ' + HA('using the stairs')], { sayIt: false });
     seaBottles.forEach(b => { b.visible = false; }); puff(SEA.x, 2, SEA.z, '♻️'); beep('get');
@@ -2775,10 +2782,12 @@ function stage5() {
       mark('lumi', false); NPC.lumi.talk = null;
       await readLines(L.reading.lumi);
       await ask('', "It's winter, and it's very cold.", '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { right: '❌ X (틀려요)', noShuffle: true, sayIt: false, hint: "It's winter, but it's very ______." });
+      await ask('', "Who says \"Watch out, Lumi!\"?", '"Watch out, Lumi!"라고 말한 친구는?', ['Fox', 'Moby', 'Dr. Shark'], { sayIt: false });
       await ask('', "Lumi can't find the house.", '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
       await say('', '', 'After You Read B · 글의 내용에 맞게 대화를 완성해요.', { btn: '시작' });
       await ask('', 'What can we do for Moby? How about ______ cans and bottles?', '빈칸에 알맞은 말', ['recycling', 'using', 'turning'], { sayIt: false });
       await ask('', "You're right. We should ______ things.", '빈칸에 알맞은 말', ['recycle', 'turn', 'drink'], { sayIt: false });
+      await ask('', 'What can we do for Lumi? We should ______ the earth.', '빈칸에 알맞은 말', ['save', 'eat', 'sell'], { sayIt: false });
       await ask('', "Let's help Lumi, too. How about ______ the lights?", '빈칸에 알맞은 말', ['turning off', 'using', 'recycling'], { sayIt: false });
       await ask('', 'Okay. We should ______ energy.', '빈칸에 알맞은 말', ['save', 'recycle', 'use'], { sayIt: false });
       speak('How about turning off the lights? We should save energy.', 'Narrator');
@@ -2796,6 +2805,7 @@ function stage6() {
     await say('Sophie', 'Read my poster!', '내 포스터를 읽어 줘!');
     for (const l of L.posterSample) await say('Sophie', l, '');
     await ask('', '포스터에서 “해야 하는 일”은?', '에너지 절약 포스터예요.', ['We should save energy.', 'We should save water.', 'We should recycle things.']);
+    await ask('', 'Sophie의 포스터 마지막 문장은?', '포스터를 다시 떠올려 보세요.', ['Small actions can save the earth.', 'The earth is sick.', 'Act now.'], { sayIt: false, hint: 'Act now. 바로 앞에 있었어요.' });
     await ask('', 'Sophie의 포스터에 없는 권유는?', '포스터의 How about ~? 문장과 비교해 보세요.', [HA('recycling paper'), HA('turning off the lights'), HA('using the stairs')], { sayIt: false });
     await say('Sophie', 'Now, make your own poster!', '이제 너만의 환경 보호 포스터를 만들어 봐!', { btn: '포스터 만들기 ✏️' });
     closeDlg(); openWriter();

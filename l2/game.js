@@ -2512,12 +2512,14 @@ function stage1() {
     await say("Rani's mom", "I'd like to have a tomato spaghetti, please. How about you, Rani?", '토마토 스파게티 주세요. 너는, Rani?', { listen: true });
     await say('Rani', 'A beef steak, please.', '소고기 스테이크 주세요.', { listen: true });
     await ask('', 'Rani would like to have a ______.', 'Rani는 무엇을 주문했나요?', ['beef steak', 'tomato spaghetti', 'potato pizza', 'fruit salad'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('', "Rani's mom would like to have a ______.", 'Rani의 엄마는 무엇을 주문했나요?', ['tomato spaghetti', 'beef steak', 'fruit salad', 'potato pizza'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
     await say('Hajun', 'Oh, Rani!', '어, Rani!');
     await say('Rani', 'Hello! Good to see you!', '안녕! 만나서 반가워!');
     await ask('나', '하준이네 가족에게도 무엇을 먹고 싶은지 물어보세요.', '알맞은 질문을 고르세요.', OQ, { me: true });
     await say("Hajun's mom", "I'd like to have a fruit salad, please.", '과일 샐러드 주세요.', { listen: true });
     await say('Hajun', "I'd like to have a potato pizza, please.", '감자 피자 주세요.', { listen: true });
     await ask('', 'Hajun would like to have a ______.', '하준이는 무엇을 주문했나요?', ['potato pizza', 'fruit salad', 'beef steak', 'lemon juice']);
+    await ask('', "Hajun's mom would like to have a ______.", '하준이 엄마는 무엇을 주문했나요?', ['fruit salad', 'potato pizza', 'tomato spaghetti', 'lemon juice']);
     await say('Server', "Oh, I'm so busy! Can you help me?", '아, 너무 바빠요! 도와줄래요?');
     await say('', '', '🍽 북쪽 FOOD STREET 가게 앞에 서면 음식을 들어요. 주문한 음식을 들고 Rani와 하준이에게 말을 걸어 전해 주세요.', { btn: '알겠어요!' });
     closeDlg();
@@ -2561,6 +2563,7 @@ function s1IceCream() {
       await say('Ice Cream Man', 'Hello! What would you like to have?', '안녕! 무엇을 먹고 싶니?');
       await ask('나', '아이스크림을 주문해 보세요.', '알맞은 문장을 고르세요.', ["I'd like to have some ice cream, please.", "How's your ice cream?", "It's ice cream.", 'What would you like to have?'], { me: true });
       await say('Ice Cream Man', 'Here you are.', '여기 있어.');
+      await ask('나', '"Here you are."라고 건네 주면 뭐라고 답할까요?', '알맞은 말을 고르세요.', ['Thank you.', 'Good afternoon.', "I'm hungry.", "It's sour."], { me: true });
       await say('Hajun', 'Thank you. Uh-oh!', '고맙습니다. 어어!');
       const ic = foodModel('ice cream'); const p = NPC.hajun.g.position; ic.position.set(p.x + 0.4, 1.3, p.z + 0.4); ic.rotation.z = 2.4; ic.userData.vy = 0; addDecor(ic); fallers.push(ic);
       await say('', '', '앗! 하준이의 아이스크림이 바닥에 떨어졌어요. 🍦💦', { btn: '다음 미션 ▶' });
@@ -2629,6 +2632,8 @@ function stage3() {
     await say("Olivia's dad", 'Fish and chips, please.', '피시 앤드 칩스 주세요.');
     await say('Olivia', 'Dad, I want to have some milk, too.', '아빠, 우유도 마시고 싶어요.');
     await say("Olivia's dad", 'Okay. A lemon juice and milk, please.', '그래. 레몬주스랑 우유 주세요.');
+    await ask('', 'What does Olivia want to have, too?', 'Olivia가 함께 먹고 싶어 한 것은?', ['milk', 'ice cream', 'fruit salad', 'cheese pizza'], { hint: '샌드위치 말고, 마시는 것이에요.' });
+    await ask('', "What time will Olivia's mom arrive?", 'Olivia의 엄마는 몇 시에 도착하나요?', ["at one o'clock", "at two o'clock", "at three o'clock", "at six o'clock"], { sayIt: false });
     ['chicken sandwich', 'fish and chips', 'lemon juice', 'milk'].forEach((f, k) => placeFoodAt(TBL.olivia, f, k));
     await say("Olivia's dad", "Olivia, how's your sandwich?", 'Olivia, 샌드위치 어떠니?');
     await ask('나', 'Olivia가 되어 대답해요. 🥪🥵 혀가 화끈화끈!', '샌드위치 맛을 고르세요.', ["It's hot.", "It's sweet.", "It's sour.", "It's salty."], { me: true, hint: 'hot = 매운' });
@@ -2648,6 +2653,7 @@ function stage3() {
       await say("Olivia's dad", "Oh, they're lemon candies.", '오, 레몬 사탕이네.');
       await say('Olivia', "Oh, it's not sour. It's sweet! Thanks, Mom.", '어, 안 시네. 달아요! 고마워요, 엄마.', { listen: true });
       await ask('', 'How are the lemon candies?', '레몬 사탕의 맛은?', ['sweet', 'sour', 'salty', 'hot']);
+      await ask('나', 'Olivia가 되어 엄마에게 말해요.', '알맞은 말을 고르세요.', ['Thanks, Mom.', 'Good morning.', "I'd like to have a pizza.", "It's salty."], { me: true });
       closeDlg(); tasteGame();
     };
   };
@@ -2657,23 +2663,23 @@ function tasteGame() {
   NPC.chef.talk = async () => {
     mark('chef', false); NPC.chef.talk = null;
     await say('Chef Joy', "Let's play a taste game!", '맛 맞히기 놀이를 하자!');
-    await say('', '', 'Play Together 2 · 테이블 위 음식 4개를 하나씩 먹어 보고, 셰프가 맛을 물으면 영어로 대답해요.', { btn: '먹어 볼게!' });
+    await say('', '', 'Play Together 2 · 테이블 위 음식 5개를 하나씩 먹어 보고, 셰프가 맛을 물으면 영어로 대답해요.', { btn: '먹어 볼게!' });
     closeDlg(); stageState.tasted = 0;
     L.tastes.forEach((t, i) => {
       const g = foodModel(t.food); g.scale.setScalar(1.7);
-      const ti = addItem(g, TASTE.x - 3 + i * 2, TASTE.z + 0.2, async (it) => {
+      const ti = addItem(g, TASTE.x - 4 + i * 2, TASTE.z + 0.2, async (it) => {
         if (busy || performance.now() < it.ready) return;
         removeItem(it); busy = true; beep('get');
         await ask('Chef Joy', `How's your ${t.short}?`, `${t.face}  ${t.cue}`, TASTE4.map(x => `It's ${x}.`).sort((a, b) => (b === `It's ${t.taste}.`) - (a === `It's ${t.taste}.`)), { speakQ: true, me: true, hint: 'sweet 단 · sour 신 · salty 짠 · hot 매운' });
         closeDlg(); busy = false; stageState.tasted++;
-        if (stageState.tasted < 4) { setObj(`😋 Taste Test 음식을 먹어 보세요 (${stageState.tasted}/4)`, nearestItem); return; }
+        if (stageState.tasted < L.tastes.length) { setObj(`😋 Taste Test 음식을 먹어 보세요 (${stageState.tasted}/${L.tastes.length})`, nearestItem); return; }
         busy = true;
         await say('Chef Joy', 'Wow! You know all the tastes.', '와! 맛을 모두 아는구나.');
         busy = false; nextStage();
       }, { y: 1.0, r: 1.5, spin: 0.6 });
       ti.ready = performance.now() + 1500;
     });
-    setObj('😋 Taste Test 음식을 먹어 보세요 (0/4)', nearestItem);
+    setObj(`😋 Taste Test 음식을 먹어 보세요 (0/${L.tastes.length})`, nearestItem);
   };
 }
 
@@ -2744,6 +2750,7 @@ function stage5() {
       await readLines(R.slice(0, 4));
       placeFoodAt(TBL.cat, 'cheese pizza', 0); placeFoodAt(TBL.cat, 'beef steak', 1);
       await readLines(R.slice(4));
+      await ask('', "How was the cheese pizza?", '치즈 피자의 맛은 어땠나요?', ['salty but delicious', 'sweet', 'sour', 'hot'], { sayIt: false });
       await ask('', "What did the cat have at Joy's Restaurant?", "Joy's Restaurant에서 고양이가 주문한 것은?", ['a cheese pizza and a beef steak', 'a chocolate cake and some ice cream', 'a chicken sandwich and a lemon juice']);
       await say('', '', '🌧 며칠 뒤, 비가 오는 날이에요. 고양이가 또 배가 고파요. 남동쪽 Cake House로 가 보세요!', { btn: '가 보자!' });
       closeDlg(); setRain(true);
@@ -2761,6 +2768,8 @@ function stage5() {
         await ask('Cat', 'The cheese pizza was ______ but delicious.', '빈칸에 알맞은 말', ['salty', 'sweet', 'sour'], { sayIt: false });
         await ask('Cat', 'Cake House: I had a chocolate cake. I had some ______ ______, too.', '빈칸에 알맞은 말', ['ice cream', 'lemon juice', 'beef steak'], { sayIt: false });
         await ask('Cat', 'The chocolate cake was ______.', '빈칸에 알맞은 말', ['sweet', 'salty', 'hot'], { sayIt: false });
+        await ask('', 'What was the weather at Cake House?', 'Cake House에 간 날의 날씨는?', ['rainy', 'sunny', 'snowy', 'windy'], { sayIt: false });
+        await ask('Cat', 'Now, I\'m ______. I\'m a happy cat.', '빈칸에 알맞은 말', ['full', 'hungry', 'sour'], { sayIt: false });
         speak("I had a chocolate cake. I had some ice cream, too. The chocolate cake was sweet.", 'Cat');
         await say('Cat', "Meow! I'm a happy cat.", '야옹! 나는 행복한 고양이야.', { speak: false });
         setRain(false); nextStage();
@@ -2777,6 +2786,7 @@ function stage6() {
     await say('Jiho', 'Read my comic!', '내 세 컷 만화를 읽어 줘!');
     await readLines(L.comicSample);
     await ask('', "How's the juice in Jiho's comic?", '만화 속 주스의 맛은?', ["It's sour.", "It's sweet.", "It's hot.", "It's salty."]);
+    await ask('', 'What did Jiho have, too?', '지호가 함께 주문한 것은?', ['a lemon juice', 'a chocolate cake', 'some milk', 'a fruit salad'], { sayIt: false });
     await say('Jiho', 'Now, make your comic!', '이제 너의 세 컷 만화를 만들어 봐!', { btn: '만화 만들기 ✏️' });
     closeDlg(); openWriter();
   };

@@ -24,7 +24,7 @@
     if (G.S.stage === 0) { await talk('rani'); await pick(); await talk('rani'); await talk('olivia'); await pick(); await talk('olivia'); await wait(400); want(1); log('s1 ok'); }
     if (G.S.stage === 1) {
       await talk('guide'); for (const p of L.pockets) await talk(p.id); await talk('guide');
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 4; k++) {
         await wait(300); const it = G.items().find(i => i.alive && i.word === G.st.target); if (!it) throw new Error('no card ' + k);
         go(it.x, it.z); await wait(300); await waitIdle(); go(-22, -2); await wait(200);
       }

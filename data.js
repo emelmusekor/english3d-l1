@@ -30,7 +30,9 @@ window.LESSON = {
     { en: 'What grade are you in?', ko: '너는 몇 학년이니?' },
     { en: "I'm in the sixth grade.", ko: '나는 6학년이야.' },
     { en: 'What club are you in?', ko: '너는 무슨 동아리니?' },
-    { en: "I'm in the book club.", ko: '나는 책 동아리야.' }
+    { en: "I'm in the book club.", ko: '나는 책 동아리야.' },
+    { en: 'Nice to meet you.', ko: '만나서 반가워.' },
+    { en: "I'm in the cooking club.", ko: '나는 요리 동아리야.' }
   ],
 
   // 미션 5: World Children Meeting (Reading)

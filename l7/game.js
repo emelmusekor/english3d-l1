@@ -2445,6 +2445,13 @@ const FREQS = ['Once a day.', 'Twice a day.', 'Three times a day.', 'Five times 
 const freqChoices = (right) => [right, ...shuffle(FREQS.filter(f => f !== right)).slice(0, 3)];
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 const freqText = (n, unit) => `${L.numWords[n]} a ${unit}.`;
+// [분량 +30%] 교과서 표현으로 늘린 자료 (data.js 는 그대로 두고 여기서 덧붙임)
+if (!L._more) {
+  L._more = 1;
+  L.actGame.push({ habit: 'clean', answer: 'Four times a week.', n: 4 }, { habit: 'eat', answer: 'Once a day.', n: 1 });
+  L.guessGame.push({ who: 'Hajun', habit: 'brush', n: 3, unit: 'day' });
+  L.sentences.push({ en: 'How often do you clean your room?', ko: '너는 얼마나 자주 방을 청소하니?' }, { en: 'I exercise four times a week.', ko: '나는 일주일에 네 번 운동해.' });
+}
 const zoneHandlers = {};
 let stageState = {};
 
@@ -2516,6 +2523,7 @@ function stage1() {
     await ask('나', 'Kai가 되어 하준이에게 패스트푸드를 얼마나 자주 먹는지 물어보세요.', '알맞은 질문을 고르세요.', ['How often do you eat fast food?', 'How often do you exercise?', "What's wrong?", 'What would you like to have?'], { me: true, hint: 'How often ...? = 얼마나 자주 ...?' });
     await say('Hajun', 'Four times a week.', '일주일에 네 번.', { listen: true });
     await ask('', 'Hajun eats fast food ______.', '하준이는 패스트푸드를 일주일에 몇 번 먹나요?', ['four times a week', 'once a month', 'every day', 'twice a day'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('나', 'Rani가 되어 하준이에게 한마디 해 주세요.', '매주 네 번이나 패스트푸드를 먹는 건 좋지 않아요.', ["That's not good.", 'Good for you.', 'Sounds good.', 'I like hamburgers.'], { me: true });
     await say('Rani', "That's not good. Try my chicken salad, Hajun.", '그건 좋지 않아. 내 치킨 샐러드 먹어 봐, 하준아.');
     await say('Hajun', "Okay. Oh, it's good.", '알았어. 오, 맛있다.');
     await say('Kai', "Let's play basketball after lunch.", '점심 먹고 농구하자.');
@@ -2533,6 +2541,7 @@ async function s1court() {
   await say('Hajun', 'Once a month. How about you?', '한 달에 한 번. 너는?', { listen: true });
   await ask('', 'Hajun exercises ______.', '하준이는 얼마나 자주 운동하나요?', ['once a month', 'every day', 'twice a week', 'three times a day'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
   await ask('나', 'Rani가 되어 대답해요. 💪', 'Rani는 운동을 정말 좋아해요.', ['I exercise every day.', 'I want to stay home.', 'I like hamburgers.', "That's not good."], { me: true });
+  await ask('', 'Rani exercises ______.', 'Rani는 얼마나 자주 운동하나요?', ['every day', 'once a month', 'twice a week'], { hint: 'Rani: "I exercise every day."' });
   await say('Kai', "Me, too. Hajun, let's exercise together. We can run with you.", '나도. 하준아, 같이 운동하자. 우리가 같이 달려 줄게.');
   await say('Rani', 'Come on, Hajun.', '어서, 하준아.');
   await say('Hajun', "Okay. I'll try.", '알았어. 해 볼게.');
@@ -2549,6 +2558,7 @@ async function s1court() {
     try {
       await say('', '', '🏁 결승선 도착! 하준이가 헉헉대지만 끝까지 달렸어요.', {});
       await ask('나', 'Rani가 되어 하준이를 칭찬해 주세요. 👍', '칭찬하는 말을 고르세요.', ['Good for you.', "That's not good.", 'Four times a week.', 'I like hamburgers.'], { me: true, hint: 'Good for you. = 잘했어.' });
+      await ask('나', 'Kai가 되어 하준이에게 말해요. 😅', '하준이가 숨이 차요. 같이 운동하자고 해요.', ["Let's exercise together.", "I'm already tired.", 'I like hamburgers.', 'Four times a week.'], { me: true });
       await ask('', '운동을 한 달에 한 번 하는 친구는 누구인가요?', 'Fun Talk 1 확인', ['Hajun', 'Rani', 'Kai'], { sayIt: false });
       await say('', '', '🏀 Fun Talk 1 완료! 하준이는 패스트푸드를 일주일에 네 번(four times a week), 운동은 한 달에 한 번(once a month) 해요.', { btn: '다음 미션 ▶' });
     } finally { busy = false; }
@@ -2579,11 +2589,18 @@ function stage2() {
         stageState.done[k.id] = 1; closeDlg();
         const n = Object.keys(stageState.done).length;
         if (n < L.kids.length) setObj(`📋 친구에게 얼마나 자주 하는지 물어봐요 (${n}/5)`, left);
-        else s2pt1();
+        else s2check();
       };
     });
     setObj('📋 습관 센터의 친구에게 얼마나 자주 하는지 물어봐요 (0/5)', left);
   };
+}
+async function s2check() {
+  await say('Coach Park', "Let's check the habit chart together.", '습관 차트를 같이 확인해 봐요.');
+  await ask('', 'Who brushes his or her teeth three times a day?', '습관 차트를 보고 알맞은 친구를 고르세요.', ['Amy', 'Tom', 'Mia'], { sayIt: false });
+  await ask('', 'Who eats breakfast four times a week?', '습관 차트를 보고 알맞은 친구를 고르세요.', ['Tom', 'Yuna', 'Leo'], { sayIt: false });
+  await ask('', 'Leo washes his hands ______.', '빈칸에 알맞은 말', ['five times a day', 'twice a week', 'once a month'], { sayIt: false });
+  closeDlg(); s2pt1();
 }
 function s2pt1() {
   setObj('🧑‍🏫 <b>Coach Park</b>에게 돌아가요', npcAt('coach')); mark('coach');
@@ -2635,6 +2652,7 @@ function s3dental() {
     await say('Joel', 'Three times a day.', '하루에 세 번이요.', { listen: true });
     await ask('나', 'Doctor가 되어 Joel을 칭찬해 주세요. 👍', '하루에 세 번! 좋은 습관이에요.', ['Good for you.', "That's not good.", 'Open your mouth, please.', "Don't eat too many sweets."], { me: true, hint: 'Good for you. = 잘했구나.' });
     await say('Doctor', "That's a good habit.", '좋은 습관이구나.');
+    await ask('', 'How often does Joel brush his teeth?', 'Joel은 얼마나 자주 이를 닦나요?', ['Three times a day.', 'Once a week.', 'Twice a month.'], { sayIt: false });
     placeNPC('joel', HOME.joel[0] + 1.2, HOME.joel[1] + 1.4, Math.PI); placeNPC('nara', DENTAL.x - 0.5, DENTAL.z + 1.5, Math.PI);
     await say('Doctor', 'Open your mouth, please. You have two bad teeth. Do you like sweets?', '입을 벌려 보렴. 충치가 두 개 있구나. 단것을 좋아하니?');
     await say('Nara', 'Yes, I do. I eat sweets once or twice a day.', '네. 하루에 한두 번 단것을 먹어요.', { listen: true });
@@ -2655,7 +2673,7 @@ function s3talk() {
   NPC.nurse.talk = async () => {
     mark('nurse', false); NPC.nurse.talk = null;
     await say('School Nurse', 'Read the cards. Ask and answer!', '카드를 읽고 묻고 답해 보세요!');
-    for (const c of shuffle(L.readTalk).slice(0, 3)) {
+    for (const c of shuffle(L.readTalk).slice(0, 4)) {
       const h = HB[c.habit];
       await ask('나', `🃏 ${h.emoji} ${h.you} / ${lc(c.freq).replace('.', '')}`, 'Read and Talk · 카드를 보고 물어보세요.', HQ(c.habit), { me: true });
       const ans = (f) => `I ${h.my} ${lc(f)}`;
@@ -2755,6 +2773,7 @@ function stage5() {
     await say('', '', '📖 Before You Read · 글을 읽으며 빈도수를 나타내는 표현(… a week, … a month, every day)을 찾아보세요.', { btn: '읽기 시작' });
     await readLines(L.reading.house);
     await ask('', 'Brigitta likes reading books.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
+    await ask('', 'Who is the new teacher?', '새로운 선생님은 누구인가요?', ['Maria', 'Brigitta', 'Gretl'], { sayIt: false });
     await ask('Brigitta', 'I read books ______ a week.', '빈칸에 알맞은 말', ['five times', 'twice', 'once'], { sayIt: false });
     closeDlg();
     setObj('🚪 집 앞의 <b>Kurt</b>에게 가요', npcAt('kurt')); mark('kurt');
@@ -2763,6 +2782,7 @@ function stage5() {
       placeNPC('maria', HOME.kurt[0] - 1.6, HOME.kurt[1] - 0.8, Math.PI / 2);
       await readLines(L.reading.out);
       await ask('', 'Kurt wants to stay home.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
+      await ask('', "It's a beautiful day. Let's go to the park. (Maria)", '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
       await ask('Kurt', 'I exercise twice a ______.', '빈칸에 알맞은 말', ['month', 'week', 'day'], { sayIt: false });
       closeDlg();
       placeNPC('maria', MEADOW.x + 0.9, MEADOW.z - 1.3, 0); placeNPC('brigitta', MEADOW.x - 2.2, MEADOW.z - 1.8, Math.PI / 4); placeNPC('kurt', MEADOW.x + 2.8, MEADOW.z - 2.2, -Math.PI / 4);
@@ -2774,6 +2794,7 @@ function stage5() {
         await say('', '', 'After You Read · 글의 내용을 확인해요.', { btn: '시작' });
         await ask('', "I'm good at playing the piano. (Maria)", '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: 'Gretl: "You\'re good at playing the ______."' });
         await ask('', "I'm reading Romeo and Juliet. (Maria)", '글의 내용과 맞으면 O, 틀리면 X', OX, { right: OX[1], noShuffle: true, sayIt: false, hint: 'Romeo and Juliet을 읽는 사람은 Brigitta예요.' });
+        await ask('', 'Maria plays the guitar every day. (Maria)', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
         await ask('', 'How often does Maria play the guitar?', 'Maria는 얼마나 자주 기타를 연주하나요?', ['Every day.', 'Twice a month.', 'Five times a week.'], { sayIt: false });
         await say('Maria', 'Thanks. I play the guitar every day. How about singing together?', '고마워. 나는 기타를 매일 연주해. 같이 노래하는 게 어떠니?');
         nextStage();
@@ -2790,6 +2811,8 @@ function stage6() {
     await say('Jina', 'Read my habit survey!', '내 생활 습관 설문지를 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', 'How often does Jina exercise?', '지나는 얼마나 자주 운동하나요?', ['Four times a week.', 'Every day.', 'Twice a week.']);
+    await ask('', 'How often does Jina clean her room?', '지나는 얼마나 자주 방을 청소하나요?', ['Twice a week.', 'Every day.', 'Once a month.']);
+    await ask('', 'Jina eats breakfast every day.', '글의 내용과 맞으면 O, 틀리면 X', OX, { noShuffle: true, sayIt: false });
     await say('Jina', 'Now, write your habit survey!', '이제 너의 생활 습관 설문지를 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();
   };

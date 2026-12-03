@@ -37,7 +37,9 @@ window.LESSON = {
     { en: 'How about turning off the water?', ko: '물을 잠그는 게 어때?' },
     { en: 'How about using the stairs?', ko: '계단을 이용하는 게 어때?' },
     { en: 'We should save energy.', ko: '우리는 에너지를 절약해야 해.' },
-    { en: 'We should recycle things.', ko: '우리는 물건들을 재활용해야 해.' }
+    { en: 'We should recycle things.', ko: '우리는 물건들을 재활용해야 해.' },
+    { en: 'How about using a cup?', ko: '컵을 사용하는 게 어때?' },
+    { en: 'How about recycling paper?', ko: '종이를 재활용하는 게 어때?' }
   ],
   // 미션 5: Let's Save the Earth (교과서 76~77쪽)
   reading: {

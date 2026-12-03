@@ -2451,6 +2451,7 @@ function stage1() {
     await ask('나', 'Olivia가 되어 하준이에게 어디가 아픈지 물어보세요.', '알맞은 질문을 고르세요.', WQ, { me: true, hint: "What's wrong? = 어디가 아프니?" });
     await say('Hajun', 'I have a runny nose.', '나는 콧물이 나.', { listen: true });
     await ask('', 'Hajun has a ______.', '하준이는 어디가 아픈가요?', ['runny nose', 'toothache', 'fever', 'headache'], { hint: '🔊 다시 듣기를 눌러 보세요.' });
+    await ask('나', 'Olivia가 되어 하준이에게 건네 줄 휴지를 부탁해요. 🧻', '알맞은 말을 고르세요.', ["Here you are.", "What's wrong?", 'I have a fever.', 'Go to bed early.'], { me: true, hint: 'Here you are. = 여기 있어.' });
     await say('', '', '🧻 피크닉 돗자리에 있는 휴지를 가져다 하준이에게 주세요.', { btn: '가져올게!' });
     closeDlg();
     setObj('🧻 피크닉 돗자리에서 <b>휴지</b>를 가져와요', () => [MAT.x, MAT.z]);
@@ -2475,8 +2476,10 @@ function s1truck() {
     await say('Kai', "I'd like to have a chocolate ice cream, please. I want some chocolate cookies, too.", '초콜릿 아이스크림 주세요. 초콜릿 쿠키도 먹고 싶어요.');
     await say('Joel', "Kai, you don't look well.", 'Kai, 너 안색이 안 좋아 보여.');
     await ask('나', 'Joel이 되어 Kai에게 어디가 아픈지 물어보세요.', '알맞은 질문을 고르세요.', WQ, { me: true });
+    await ask('', 'Kai would like to have a chocolate ______.', 'Kai가 주문한 것은?', ['ice cream', 'cake', 'pizza', 'salad'], { hint: '🔊 다시 듣기를 눌러 보세요.', sayIt: false });
     await say('Kai', 'I have a toothache.', '나는 이가 아파.', { listen: true });
     await ask('', 'Kai has a ______.', 'Kai는 어디가 아픈가요?', ['toothache', 'runny nose', 'stomachache', 'cold']);
+    await ask('', "Kai doesn't look well. What's wrong?", 'Kai의 증상을 한 번 더 확인해요.', ['He has a toothache.', 'He has a fever.', 'He has a runny nose.', 'He has a headache.'], { sayIt: false });
     await say('Joel', "Oh, that's too bad.", '아, 안됐다.');
     await ask('나', 'Joel이 되어 Kai에게 조언해 주세요. 🦷🍫', 'Kai는 단것을 많이 주문했어요.', ["Don't eat too many sweets.", 'Eat more sweets.', "Let's have some ice cream.", 'I have a toothache.'], { me: true });
     await say('Kai', 'Okay.', '알았어.');
@@ -2519,7 +2522,7 @@ function s2pt1() {
   NPC.nurse.talk = async () => {
     mark('nurse', false); NPC.nurse.talk = null;
     await say('Nurse Kim', "Great job! Let's play a game. Look at the gesture and say the symptom!", '잘했어요! 몸짓을 보고 증상을 말해 봐요!');
-    for (const s of shuffle(L.symptoms).slice(0, 3)) {
+    for (const s of shuffle(L.symptoms).slice(0, 5)) {
       await ask('Nurse Kim', `${s.emoji}  ${s.act}`, 'Play Together 1 · 한마음 증상 말하기: 알맞은 문장을 고르세요.', [`I have a ${s.id}.`, ...shuffle(L.symptoms.filter(x => x.id !== s.id)).slice(0, 3).map(x => `I have a ${x.id}.`)], { me: true, speak: false });
     }
     await say('Nurse Kim', 'Wonderful! Thank you for your help.', '훌륭해요! 도와줘서 고마워요.');
@@ -2546,8 +2549,10 @@ function stage3() {
       await say('Dr. Jones', 'Sit down, please.', '앉으세요.');
       await ask('나', 'Dr. Jones가 되어 Rani에게 어디가 아픈지 물어보세요.', '알맞은 질문을 고르세요.', WQ, { me: true });
       await say('Rani', 'I have a fever. I have a headache, too.', '열이 나요. 머리도 아파요.', { listen: true });
+      await ask('', "What day is it today?", '오늘은 무슨 날인가요? (Rani의 말을 떠올려 보세요)', ['Sports Day', "Mother's Day", 'Birthday', 'Christmas'], { sayIt: false });
       await ask('', 'Rani has a fever and a ______.', 'Rani의 또 다른 증상은?', ['headache', 'toothache', 'stomachache', 'runny nose']);
       await say('Dr. Jones', 'Let me see. You have a cold.', '어디 보자. 감기에 걸렸구나.');
+      await ask('', 'Dr. Jones says Rani has a ______.', '진단은 무엇인가요?', ['cold', 'toothache', 'stomachache', 'runny nose'], { sayIt: false });
       await ask('나', 'Dr. Jones가 되어 Rani에게 조언해 주세요.', '알맞은 조언을 고르세요.', ['Drink warm water and get some rest.', 'Eat too many sweets.', 'Go to school today.', 'Watch TV all night.'], { me: true });
       await say('Rani', 'Okay, Dr. Jones.', '네, Jones 선생님.');
       await say('Dr. Jones', 'Please get the medicine at the pharmacy.', '약국에서 약을 받아 가세요.');
@@ -2568,6 +2573,7 @@ function stage3() {
           const oj = itemModel('orange juice'); oj.position.set(BED.x + 1.0, 0.95, BED.z + 0.2); addDecor(oj);
           await say('Ria', "Rani! I made some orange juice for you. It's good for your cold.", '언니! 언니를 위해 오렌지주스를 만들었어. 감기에 좋대.');
           await say('Rani', "Thanks, Ria. Oh, it's sweet. I like it.", '고마워, Ria. 와, 달다. 맛있어.');
+          await ask('', 'Ria made some orange juice for Rani. It is good for her ______.', 'Ria의 오렌지주스는 어디에 좋다고 했나요?', ['cold', 'toothache', 'sports', 'homework'], { sayIt: false });
           await say('Mom', 'Ria!', 'Ria!');
           await say('', '', '🍊 앗! Ria가 오렌지주스를 만드느라 부엌이 엉망이 됐어요.', {});
           await ask('', "How's the orange juice?", '오렌지주스의 맛은? (Lesson 2 복습)', ["It's sweet.", "It's salty.", "It's hot.", "It's sour."]);
@@ -2649,15 +2655,18 @@ function stage5() {
     await readLines(L.reading.young);
     await ask('', 'Florence liked playing with a doll.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
     await ask('Florence', 'Oh, you have a cold. Go to bed ______.', '빈칸에 알맞은 말', ['early', 'late', 'hot'], { sayIt: false });
+    await ask('', 'Florence is taking care of her ______. She is sick.', '빈칸에 알맞은 말', ['doll', 'dog', 'friend'], { sayIt: false });
     closeDlg();
     setObj('🏮 오른쪽 <b>텐트</b>의 <b>Nurse Florence</b>에게 가요', npcAt('florence')); mark('florence');
     NPC.florence.talk = async () => {
       mark('florence', false); NPC.florence.talk = null;
       await readLines(L.reading.nurse);
+      await ask('', 'Florence studied hard and became a nurse.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
       await ask('', 'Florence became a teacher.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { right: '❌ X (틀려요)', noShuffle: true, sayIt: false, hint: 'Florence studied hard and became a ______.' });
       await ask('', 'Florence helped sick people in a war.', '글의 내용과 맞으면 O, 틀리면 X', ['⭕ O (맞아요)', '❌ X (틀려요)'], { noShuffle: true, sayIt: false });
       await say('', '', 'After You Read · 글의 내용에 맞게 문장을 완성해요.', { btn: '시작' });
       await ask('Soldier', 'I have a ______. I have a fever, too.', '빈칸에 알맞은 말', ['headache', 'toothache', 'runny nose'], { sayIt: false });
+      await ask('Soldier', 'I have a headache. I have a ______, too.', '빈칸에 알맞은 말', ['fever', 'cold', 'toothache'], { sayIt: false });
       await ask('Florence', '______ this with warm water and get some rest.', '빈칸에 알맞은 말', ['Take', 'Go', 'Sit'], { sayIt: false });
       await ask('Florence', 'Take this with warm water and ______ some rest.', '빈칸에 알맞은 말', ['get', 'go', 'eat'], { sayIt: false });
       await say('Florence', 'Take this with warm water and get some rest.', '이것을 따뜻한 물과 함께 드시고 좀 쉬세요. ⭐');
@@ -2675,6 +2684,7 @@ function stage6() {
     await say('Judy', 'Read my writing!', '내 글을 읽어 줘!');
     await readLines(L.writeSample);
     await ask('', 'What does Judy tell Suho?', 'Judy의 조언은?', ["Don't go outside today.", 'Go to school today.', 'Eat too many sweets.']);
+    await ask('', 'Suho has a cold. What else does he have?', 'Suho의 또 다른 증상은?', ['a runny nose', 'a toothache', 'a headache', 'a fever'], { sayIt: false });
     await say('Judy', 'Now, write to your sick friend!', '이제 아픈 친구와의 대화 글을 써 봐!', { btn: '글쓰기 ✏️' });
     closeDlg(); openWriter();
   };
