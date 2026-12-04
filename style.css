@@ -656,3 +656,31 @@ body.game #title .net-starthint{order:6;flex:0 0 auto;margin:6px 0 2px;font-size
 #dlgChoices .choice,#playGate .pgCh .choice{min-width:0;min-height:44px;overflow-wrap:anywhere;line-height:1.35}
 #dlgChoices .choice.small,#playGate .pgCh .choice.small{flex:0 0 auto;max-width:100%}
 @media (max-height:520px){#dlgChoices{max-height:calc(100vh - 210px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+
+/* 개선(2026-12): 시작하기 단추가 낮은 화면에서 잘리지 않게, 끝 화면 단추를 위로, 문장 조각 줄이 안내 알약과 안 겹치게, 터치 조이스틱 자리 표시 */
+@media (min-width:641px) and (max-height:800px){
+  body.game #title .tFrame{width:min(700px,88vw,calc(31vh * 16 / 9))}
+  body.game #title .panel{padding-top:14px;padding-bottom:30px}
+  body.game #title h1{margin-top:24px}
+  body.game #title .avatarPick{margin:10px auto 2px}
+}
+@media (min-width:641px) and (max-height:600px){
+  body.game #title .tFrame{width:min(700px,88vw,calc(24vh * 16 / 9))}
+  body.game #title .avatarPick button img{width:46px;height:46px}
+  body.game #title .avatarPick button{width:62px}
+}
+body.game #end .panel{display:flex;flex-direction:column}
+body.game #end .panel>*{flex:0 0 auto;order:0}
+body.game #end .panel>#endReview,body.game #end .panel>#endNext,body.game #end .panel>#endClose{order:1;align-self:center}
+body.game #end .panel>#endCard{order:2}
+body.game #end .panel>p:last-of-type{order:3}
+@media (max-width:900px){#sentBar{top:calc(var(--hudB,144px) + 58px)}}
+@media (min-width:901px) and (max-width:1159px){#sentBar{top:calc(var(--hudB,130px) + 68px)}}
+#coachJoy{position:fixed;left:150px;bottom:34px;width:90px;height:90px;border-radius:50%;border:3px dashed rgba(255,255,255,.65);background:rgba(255,255,255,.12);z-index:6;pointer-events:none;animation:cjPulse 1.6s ease-in-out infinite}
+#coachJoy i{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(255,255,255,.7);animation:cjMove 1.6s ease-in-out infinite}
+@keyframes cjMove{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-26px)}}
+@keyframes cjPulse{0%,100%{opacity:.55}50%{opacity:1}}
+body.touch #coachX{width:44px;height:44px;font-size:18px;right:2px;top:2px}
+body.touch #coach>b{padding-right:46px}
+@media (prefers-reduced-motion:reduce){#coachJoy,#coachJoy i{animation:none}}
+body.game.touch .hud .btns button{width:44px;height:44px}

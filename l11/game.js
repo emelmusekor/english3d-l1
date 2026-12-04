@@ -3150,17 +3150,18 @@ function coachStart() {
   el.innerHTML = '<b>🎮 이렇게 움직여요</b><button id="coachX" title="닫기">✕</button>' + steps.map(s => `<div data-k="${s[0]}">${s[1]}</div>`).join('');
   document.body.appendChild(el); coach.el = el; coach.yaw0 = P.yaw; coach.x0 = P.x; coach.z0 = P.z; coach.turn = 0;
   el.querySelector('#coachX').onclick = coachEnd;
+  if (isTouch) { const g = document.createElement('div'); g.id = 'coachJoy'; g.innerHTML = '<i></i>'; document.body.appendChild(g); coach.g = g; } // 손가락으로 밀 자리를 보여 줘요
 }
-function coachEnd() { if (!coach.el) return; coach.el.remove(); coach.el = null; try { localStorage.setItem('english3d_coach', '1'); } catch (e) {} }
+function coachEnd() { if (!coach.el) return; coach.el.remove(); coach.el = null; if (coach.g) { coach.g.remove(); coach.g = null; } try { localStorage.setItem('english3d_coach', '1'); } catch (e) {} }
 function coachDone(k) {
   if (!coach.el || coach.done[k]) return;
   const d = coach.el.querySelector(`[data-k="${k}"]`); if (!d) return;
-  coach.done[k] = 1; d.classList.add('ok');
+  coach.done[k] = 1; d.classList.add('ok'); if (k === 'move' && coach.g) coach.g.style.display = 'none';
   if (coach.el.querySelectorAll('div.ok').length === coach.el.querySelectorAll('div').length) { toast('👍 조작 연습 끝! 빨간 화살표를 따라가요'); setTimeout(coachEnd, 1200); }
 }
 function coachTick() {
   if (!coach.el) return;
-  coach.el.style.display = dlgOpen ? 'none' : 'block';
+  coach.el.style.display = dlgOpen ? 'none' : 'block'; if (coach.g && !coach.done.move) coach.g.style.display = dlgOpen ? 'none' : 'block';
   coach.turn += Math.abs(P.yaw - coach.yaw0); coach.yaw0 = P.yaw;
   if (coach.turn > 0.8) coachDone('look');
   if (Math.hypot(P.x - coach.x0, P.z - coach.z0) > 4) coachDone('move');
