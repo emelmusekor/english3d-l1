@@ -248,9 +248,9 @@
     L13: ['학교에서 버스까지', '버스 안전', '도착과 입장', '놀이기구 안전', '점심과 돌발 상황', '집합과 귀가']
   };
   // 다른 영어 게임(워드 캐치·짝꿍 카드 배틀·문장 기차·톡톡 식당·낱말 달리기·워드 퀘스트·주사위 여행·스펠링 미로): 단원 키가 'WC3' 처럼 게임+단원이에요. 기록이 있는 단원만 탭으로 나와요.
-  var GAMES = { WC: '워드 캐치', CB: '짝꿍 카드 배틀', ST: '문장 기차', TD: '톡톡 식당', RN: '낱말 달리기', WQ: '워드 퀘스트', DT: '주사위 여행', SM: '스펠링 미로' };
-  var GAME_ROUNDS = { WC: 18, CB: 18, ST: 18, TD: 18, RN: 16, WQ: 20, DT: 18, SM: 18 };
-  function isGame(L) { return /^(WC|CB|ST|TD|RN|WQ|DT|SM)\d{1,2}$/.test(String(L)); }
+  var GAMES = { WC: '워드 캐치', CB: '짝꿍 카드 배틀', ST: '문장 기차', TD: '톡톡 식당', RN: '낱말 달리기', WQ: '워드 퀘스트', DT: '주사위 여행', SM: '스펠링 미로', WD: '워드 디펜스', FS: '영어 낚시터' };
+  var GAME_ROUNDS = { WC: 18, CB: 18, ST: 18, TD: 18, RN: 16, WQ: 20, DT: 18, SM: 18, WD: 16, FS: 20 };
+  function isGame(L) { return /^(WC|CB|ST|TD|RN|WQ|DT|SM|WD|FS)\d{1,2}$/.test(String(L)); }
   function lessonName(L) { return isGame(L) ? GAMES[L.slice(0, 2)] + ' · ' + L.slice(2) + '단원' : (LESSONS[L] || L); }
   function gameOrder(a, b) { var x = isGame(a), y = isGame(b); if (x !== y) return x ? 1 : -1; if (!x) return 0; return Object.keys(GAMES).indexOf(a.slice(0, 2)) - Object.keys(GAMES).indexOf(b.slice(0, 2)) || (+a.slice(2)) - (+b.slice(2)); }
   var REFRESH_MS = 20000;
