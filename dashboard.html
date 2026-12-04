@@ -247,6 +247,12 @@
     L1: ['새 친구를 만나요', '교실을 찾아 줘요', '동아리 축제', '문장 블록', '세계 어린이 모임', '나를 소개해요'],
     L13: ['학교에서 버스까지', '버스 안전', '도착과 입장', '놀이기구 안전', '점심과 돌발 상황', '집합과 귀가']
   };
+  // 다른 영어 게임(워드 캐치·짝꿍 카드 배틀·문장 기차·톡톡 식당): 단원 키가 'WC3' 처럼 게임+단원이에요. 기록이 있는 단원만 탭으로 나와요.
+  var GAMES = { WC: '워드 캐치', CB: '짝꿍 카드 배틀', ST: '문장 기차', TD: '톡톡 식당' };
+  var GAME_ROUNDS = { WC: 7, ST: 7, TD: 6 };
+  function isGame(L) { return /^(WC|CB|ST|TD)\d{1,2}$/.test(String(L)); }
+  function lessonName(L) { return isGame(L) ? GAMES[L.slice(0, 2)] + ' · ' + L.slice(2) + '단원' : (LESSONS[L] || L); }
+  function gameOrder(a, b) { var x = isGame(a), y = isGame(b); if (x !== y) return x ? 1 : -1; if (!x) return 0; return Object.keys(GAMES).indexOf(a.slice(0, 2)) - Object.keys(GAMES).indexOf(b.slice(0, 2)) || (+a.slice(2)) - (+b.slice(2)); }
   var REFRESH_MS = 20000;
   var ACTIVE_MS = 5 * 60 * 1000;
   var STUCK = {}, STUCK_MS = 5 * 60 * 1000;
@@ -449,22 +455,30 @@
     // 탭
     var keys = Object.keys(LESSONS);
     Object.keys(data.lessons).forEach(function (k) { if (keys.indexOf(k) < 0) keys.push(k); });
+    keys.sort(function (a, b) { return gameOrder(a, b); });
     $('tabs').innerHTML = keys.map(function (k) {
       var n = data.lessons[k] ? data.lessons[k].students.length : 0;
-      return '<button type="button" data-l="' + esc(k) + '" class="' + (k === lesson ? 'on' : '') + '">' + esc(LESSONS[k] || k) + '<span class="n">' + n + '명</span></button>';
+      return '<button type="button" data-l="' + esc(k) + '" class="' + (k === lesson ? 'on' : '') + '">' + esc(lessonName(k)) + '<span class="n">' + n + '명</span></button>';
     }).join('');
 
     var D = data.lessons[lesson] || { summary: { participants: 0, active: 0, done: 0, avgAcc: null, avgStars: 0 }, students: [], topMissed: [] };
     var sm = D.summary;
     var now = nowServer();
     var active = D.students.filter(function (s) { return now - s.lastSeen <= ACTIVE_MS; }).length;
-    $('stats').innerHTML = [
+    var GM = isGame(lesson);
+    $('miss').parentNode.style.display = GM ? 'none' : '';
+    $('stats').innerHTML = (GM ? [
+      ['👩‍🎓 기록 있는 학생', sm.participants + '명'],
+      ['🟢 최근 5분 활동', active + '명'],
+      ['🧩 평균 끝낸 판', D.students.length ? Math.round(D.students.reduce(function (t, s) { return t + s.stage; }, 0) / D.students.length * 10) / 10 : 0],
+      ['⭐ 평균 별', sm.avgStars]
+    ] : [
       ['👩‍🎓 참여 학생', sm.participants + '명'],
       ['🟢 최근 5분 활동', active + '명'],
       ['🎯 평균 정답률', sm.avgAcc == null ? '-' : sm.avgAcc + '%'],
       ['⭐ 평균 별', sm.avgStars],
       ['✅ 모두 완료', sm.done + '명']
-    ].map(function (i) { return '<div><b>' + esc(i[1]) + '</b>' + esc(i[0]) + '</div>'; }).join('');
+    ]).map(function (i) { return '<div><b>' + esc(i[1]) + '</b>' + esc(i[0]) + '</div>'; }).join('');
 
     // 많이 틀린 문제
     $('miss').innerHTML = D.topMissed.length
@@ -481,7 +495,37 @@
     ['num', '번호'], ['nick', '이름'], ['stage', '진행 단계'], ['stars', '별'], ['acc', '정답률'], ['rev', '복습', true],
     ['best', '최고 연속'], ['lastSeen', '마지막 활동'], ['link', '함께 하기', true], ['weak', '약한 문제', true], ['x', '', true]
   ];
+  var GCOLS = [['num', '번호'], ['nick', '이름'], ['stage', '끝낸 판'], ['stars', '별'], ['correct', '익힌 수'], ['reviews', '다시 맞힘'], ['best', '걸린 시간'], ['lastSeen', '마지막 접속'], ['x', '', true]];
+  function secText(t) { t = Math.round(t || 0); return t < 60 ? t + '초' : Math.floor(t / 60) + '분 ' + (t % 60 ? (t % 60) + '초' : ''); }
+  function renderGameTable(list, now) {
+    var rows = list.slice().sort(function (a, b) {
+      var x = a[sortKey], y = b[sortKey];
+      if (typeof x === 'string') return x.localeCompare(y, 'ko') * sortDir;
+      return ((x || 0) - (y || 0)) * sortDir || a.num - b.num;
+    });
+    var head = '<tr>' + GCOLS.map(function (c) {
+      if (c[2]) return '<th class="nosort c-' + c[0] + '">' + c[1] + '</th>';
+      var ar = sortKey === c[0] ? (sortDir > 0 ? ' ▲' : ' ▼') : '';
+      return '<th class="c-' + c[0] + '" data-k="' + c[0] + '">' + c[1] + '<span class="ar">' + ar + '</span></th>';
+    }).join('') + '</tr>';
+    if (!rows.length) { $('tbl').innerHTML = head + '<tr><td colspan="' + GCOLS.length + '" class="d-empty">아직 이 단원 기록이 없어요.</td></tr>'; return; }
+    var total = GAME_ROUNDS[lesson.slice(0, 2)];
+    $('tbl').innerHTML = head + rows.map(function (s) {
+      var on = now - s.lastSeen <= ACTIVE_MS, gone = now - s.lastSeen;
+      // 5분 넘게 기록이 없으면(40분까지) 멈춘 것으로 보여 줘요
+      var stuck = !on && gone > STUCK_MS && gone <= 40 * 60000 ? Math.floor(gone / 60000) : 0;
+      return '<tr><td>' + s.num + '</td><td class="nm">' + esc(s.nick) + '<button type="button" class="d-edit" data-rename="' + s.num + '" data-nick="' + esc(s.nick) + '" title="이름 바꾸기" aria-label="' + s.num + '번 이름 바꾸기">✏️</button></td>' +
+        '<td>' + s.stage + (total ? ' / ' + total : '') + '판' + (total && s.stage >= total ? ' <b class="d-ok">✓</b>' : '') + '</td>' +
+        '<td>⭐ ' + s.stars + '</td>' +
+        '<td>' + (s.tries ? s.correct + ' / ' + s.tries : '-') + '</td>' +
+        '<td>' + (s.reviews ? s.reviews + '개' : '-') + '</td>' +
+        '<td>' + (s.best ? secText(s.best) : '-') + '</td>' +
+        '<td><span class="d-dot' + (on ? ' on' : '') + '"></span>' + esc(ago(s.lastSeen)) + (stuck ? ' <span class="d-low" title="마지막 기록 뒤 5분 넘게 새 기록이 없어요">⏸ ' + stuck + '분째 기록 없음</span>' : '') + '</td>' +
+        '<td><button type="button" class="d-btn ghost small" data-kick="' + s.num + '" title="이 학생 기록 지우기">지우기</button></td></tr>';
+    }).join('');
+  }
   function renderTable(list, now) {
+    if (isGame(lesson)) { renderGameTable(list, now); return; }
     var rows = list.slice().sort(function (a, b) {
       var x = a[sortKey], y = b[sortKey];
       if (sortKey === 'acc') { x = x == null ? -1 : x; y = y == null ? -1 : y; }
@@ -566,7 +610,7 @@
     var kb = e.target.closest('[data-kick]');
     if (kb) {
       var num = kb.getAttribute('data-kick');
-      if (!confirm(num + '번 학생의 ' + (LESSONS[lesson] || lesson) + ' 기록을 지울까요?\n(학생이 다시 게임을 하면 새로 쌓여요)')) return;
+      if (!confirm(num + '번 학생의 ' + lessonName(lesson) + ' 기록을 지울까요?\n(학생이 다시 게임을 하면 새로 쌓여요)')) return;
       kb.disabled = true;
       api(sess, { action: 'kick', num: Number(num), lesson: lesson }).then(function (res) {
         if (!res.ok) msg('bMsg', res.msg || '지우지 못했어요.');
@@ -767,8 +811,10 @@
     var D = data && data.lessons[lesson];
     if (!D || !D.students.length) { msg('bMsg', '내려받을 기록이 없어요.'); return; }
     var cell = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-    var lines = [['번호', '이름', '진행 단계', '별', '정답률(%)', '바로 맞힘', '푼 문제', '복습 횟수', '마무리 복습', '최고 연속', '마지막 활동', '약한 문제', '글쓰기']];
+    var GMc = isGame(lesson);
+    var lines = GMc ? [['번호', '이름', '끝낸 판', '별', '익힌 수', '전체', '다시 맞힌 수', '걸린 시간(초)', '마지막 접속']] : [['번호', '이름', '진행 단계', '별', '정답률(%)', '바로 맞힘', '푼 문제', '복습 횟수', '마무리 복습', '최고 연속', '마지막 활동', '약한 문제', '글쓰기']];
     D.students.forEach(function (s) {
+      if (GMc) { lines.push([s.num, s.nick, s.stage, s.stars, s.correct, s.tries, s.reviews || 0, s.best, s.lastSeen ? new Date(s.lastSeen).toLocaleString('ko-KR') : '']); return; }
       lines.push([s.num, s.nick, stageText(lesson, s.stage), s.stars, s.acc == null ? '' : s.acc, s.correct, s.tries, s.reviews == null ? '' : s.reviews, s.reviews == null ? '' : (s.wrap ? '완료' : ''), s.best,
         s.lastSeen ? new Date(s.lastSeen).toLocaleString('ko-KR') : '', s.weak.join(' / '), s.card]);
     });
