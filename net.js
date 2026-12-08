@@ -762,3 +762,6 @@
     }
   };
 })();
+// 딴짓 살피기(watch.js): 선생님 현황 화면에 '가만히·놀이만·장난' 표시. net.js 와 같은 폴더에서 불러와요.
+try { (function () { var n = document.querySelector('script[src$="net.js"]'); if (n && !new URLSearchParams(location.search).has('autotest')) { var s = document.createElement('script'); s.src = n.getAttribute('src').replace(/net\.js$/, 'watch.js'); document.head.appendChild(s); } })(); } catch (e) {}
+

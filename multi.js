@@ -243,6 +243,7 @@
   function send(name, data, target) {
     try {
       if (!room || !act[name]) return;
+      if (name === 'g' && window.WATCH) window.WATCH.mark('s'); // 친구에게 보내는 놀이 신호 세기(딴짓 살피기)
       var p = target ? act[name].send(data, { target: target }) : act[name].send(data);
       if (p && p.catch) p.catch(noop);
     } catch (e) {}
@@ -969,7 +970,7 @@
     if (!ep || !me || heal.busy || (!force && now - heal.lastBeat < HEAL_BEAT)) return;
     if (devMp && !qs.has('mpserver')) return; // 개발용 접속(가짜 반 코드)은 서버에 알리지 않아요
     heal.lastBeat = now; heal.busy = true;
-    var body = { action: 'presence', grade: (window.NET && window.NET.grade ? window.NET.grade() : undefined), code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: status };
+    var body = { action: 'presence', grade: (window.NET && window.NET.grade ? window.NET.grade() : undefined), code: me.code, num: me.num, nick: me.nick, lesson: lessonId, strat: stratI, peers: liveList().length, fail: heal.fail, status: (status + (window.WATCH ? window.WATCH.code() : '')).slice(0, 8) }; // 끝에 붙는 z… 는 선생님 화면용 딴짓 표시(watch.js)
     var ctrl = null, to = null;
     try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000); } catch (e) {} // 응답이 안 오면 멈춘 채로 두지 않아요
     fetch(ep, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', signal: ctrl ? ctrl.signal : undefined })
