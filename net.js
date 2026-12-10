@@ -16,8 +16,10 @@
   var QUEUE_MAX = 300;
   var BATCH = 50;
   var FLUSH_MS = 10000;
-  var MAX_BACKOFF_MS = 120000;
-  var TIMEOUT_MS = 15000;
+  var MAX_BACKOFF_MS = 40000;
+  var TIMEOUT_MS = 40000;    // 서버 잠금 기다림(28초)보다 길게: 서버가 처리했는데 우리만 실패로 알고 또 보내지 않게
+  var UI_TIMEOUT_MS = 20000; // 참여·로그인 화면처럼 학생이 단추를 보고 기다리는 요청
+  var BEACON_HOLD_MS = 20000; // 떠날 때(beacon) 보낸 기록은 이만큼 기다렸다가 다시 보내요 (서버가 받았다고 할 때까지 지우지 않아요)
   var GRADE = 6;        // 이 사이트의 학년: 반 코드의 학년과 다르면 서버가 막아요
   var NAME_MS = 300000; // 선생님이 바꾼 이름을 놓치지 않게 가끔 확인
   // 화면에 보이지 않는 개발·선생님 주소만 반 참여 없이 시작할 수 있어요
@@ -43,18 +45,37 @@
   var inited = false;
   var ui = null;
   var note = '';        // 참여 중 줄에 덧붙이는 안내
+  var pageStart = Date.now(); // 이 페이지가 열린 때: 앞 페이지가 떠나며 보낸 기록은 기다리지 않고 바로 다시 보내요
 
   // ------------------------------------------------------------ 저장소
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  // 서버가 같은 기록 두 번 거르기(dd)를 하는지: 응답에 dd:1 이 오면 적어 둬요. 모르는 동안(옛 서버)에는 두 번 세어지는 기록(answer·review)은 다시 보내지 않아요.
+  var DD_KEY = PROFILE_KEY + '_dd';
+  var serverDD = lsGet(DD_KEY) === 1;
+  function noteDD(res) { try { if (res && res.dd === 1 && !serverDD) { serverDD = true; lsSet(DD_KEY, 1); } } catch (e) {} }
 
   function loadProfile() {
     var p = lsGet(PROFILE_KEY);
     if (p && /^[A-Z0-9]{5}$/.test(p.code) && p.num >= 1 && p.num <= 99 && p.nick) { p.tok = typeof p.tok === 'string' && /^[0-9a-f]{40}$/.test(p.tok) ? p.tok : ''; return p; }
     return null;
   }
-  function saveQueue() {
+  // 넘치면 오래된 것부터 버리되, answer 부터 버리고(그다음 start·state·review) 미션 끝(stage_done·finish·wrapup)은 남겨요
+  function trimQueue() {
+    var order = [/^answer$/, /^(start|state|review)$/];
+    for (var k = 0; k < order.length && queue.length > QUEUE_MAX; k++) {
+      var over = queue.length - QUEUE_MAX, out = [];
+      for (var i = 0; i < queue.length; i++) {
+        if (over > 0 && order[k].test(queue[i].e && queue[i].e.type)) { over--; continue; }
+        out.push(queue[i]);
+      }
+      queue = out;
+    }
     if (queue.length > QUEUE_MAX) queue = queue.slice(queue.length - QUEUE_MAX);
+  }
+  function saveQueue() {
+    try { trimQueue(); } catch (e) {}
     lsSet(QUEUE_KEY, queue.length ? queue : null);
   }
 
@@ -83,10 +104,10 @@
   }
 
   // ------------------------------------------------------------ 보내기
-  function post(body) {
+  function post(body, ms) {
     if (body && typeof body === 'object' && !body.grade) body.grade = GRADE;
     var ctrl = null, to = null;
-    try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, TIMEOUT_MS); } catch (e) {}
+    try { ctrl = new AbortController(); to = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms || TIMEOUT_MS); } catch (e) {}
     return fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -95,6 +116,7 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) { return r.json(); }).then(function (j) {
       clearTimeout(to);
+      noteDD(j);
       return j && typeof j === 'object' ? j : { ok: false, error: 'server' };
     }, function () {
       clearTimeout(to);
@@ -103,10 +125,10 @@
   }
 
   // 서버가 바쁘거나(busy) 깨어나는 중(콜드 스타트)일 때를 위해 몇 번 더 시도해요 (반 전체가 한꺼번에 눌러도 흩어지게 쉬는 시간에 무작위를 섞어요)
-  function postRetry(body, tries, onWait) {
+  function postRetry(body, tries, onWait, ms) {
     var n = 0;
     function go() {
-      return post(body).then(function (res) {
+      return post(body, ms).then(function (res) {
         var soft = res && !res.ok && (res.error === 'network' || res.error === 'busy' || res.error === 'server');
         if (soft && ++n < tries) {
           try { if (onWait) onWait(n + 1, tries); } catch (e) {}
@@ -119,13 +141,27 @@
     return go();
   }
 
+  // 이 페이지에서 방금(20초 안) 떠나며 보낸 기록은 잠깐 기다려요 (탭만 잠깐 가렸다 돌아온 경우 바로 두 번 보내지 않게)
+  function held(q, now) { return !!(q.b && q.b >= pageStart && now - q.b < BEACON_HOLD_MS); }
+  // 옛 서버(dd 모름)에는 떠나며 보낸 answer·review 를 다시 보내지 않아요 (두 번 세어지니까). 미션 끝·state·start 는 두 번 가도 값이 같아요.
+  function dropBeaconed(now) {
+    if (serverDD) return;
+    var n = queue.length;
+    queue = queue.filter(function (q) { return !(q.b && !held(q, now) && /^(answer|review)$/.test(q.e && q.e.type)); });
+    if (queue.length !== n) saveQueue();
+  }
   function nextBatch() {
     if (!queue.length) return null;
-    var h = queue[0], items = [];
+    var now = Date.now();
+    dropBeaconed(now);
+    var h = null, items = [];
     for (var i = 0; i < queue.length && items.length < BATCH; i++) {
       var q = queue[i];
+      if (held(q, now)) continue;
+      if (!h) h = q;
       if (q.c === h.c && q.n === h.n && q.l === h.l) items.push(q);
     }
+    if (!h) return null;
     return {
       items: items,
       body: { action: 'events', grade: GRADE, code: h.c, num: h.n, nick: h.k, lesson: h.l, events: items.map(function (q) { return q.e; }) }
@@ -165,20 +201,28 @@
           return;
         }
         failCount++;
-        nextTry = Date.now() + Math.min(MAX_BACKOFF_MS, FLUSH_MS * Math.pow(2, failCount - 1));
+        // 반 전체가 한꺼번에 다시 보내지 않게 0~3초 무작위를 섞어요
+        nextTry = Date.now() + Math.min(MAX_BACKOFF_MS, FLUSH_MS * Math.pow(2, failCount - 1)) + Math.random() * 3000;
       });
     } catch (e) { sending = false; }
   }
 
+  // 탭을 가리거나 페이지를 떠날 때: sendBeacon 으로 보내되 지우지 않고 표시(b)만 해요. 서버가 받았다고(ok) 할 때만 지워요.
+  // (서버가 바빠 못 받았으면 20초 뒤 이 페이지나, 다음에 열리는 페이지가 다시 보내요)
   function beaconFlush() {
     try {
       if (!endpoint || FREE || !queue.length || !navigator.sendBeacon) return;
-      for (var guard = 0; guard < 6 && queue.length; guard++) {
+      var marked = false;
+      for (var guard = 0; guard < 6; guard++) {
         var b = nextBatch();
+        if (!b) break;
         var blob = new Blob([JSON.stringify(b.body)], { type: 'text/plain;charset=UTF-8' });
         if (!navigator.sendBeacon(endpoint, blob)) break;
-        removeItems(b.items);
+        var now = Date.now();
+        b.items.forEach(function (q) { q.b = now; });
+        marked = true;
       }
+      if (marked) saveQueue();
     } catch (e) {}
   }
 
@@ -230,7 +274,7 @@
   }
 
   function join(code, num, nick, cb) {
-    postRetry({ action: 'join', code: code, num: num, nick: nick, lesson: lesson }, 4).then(function (res) {
+    postRetry({ action: 'join', code: code, num: num, nick: nick, lesson: lesson }, 4, null, UI_TIMEOUT_MS).then(function (res) {
       try { cb(res); } catch (e) {}
     });
   }
@@ -243,7 +287,9 @@
   var SAVE_MS = 90000;
   var remote = null;      // 마지막으로 알고 있는 서버 저장
   var lastPushed = '';
+  var lastBeacon = '';    // 떠날 때 beacon 으로 쏜 저장 (받았는지는 몰라요)
   var saveTimer = null, saveSoon = null, savePending = false;
+  var saveRetry = 0, saveRetryTimer = null, SAVE_RETRY_MAX = 5;
   function lsRaw(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsRawSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} }
   function deepClean(v, depth) {
@@ -343,19 +389,28 @@
       if (!hasProgress(b) && !b.fun) { lastPushed = sig; return; }
       savePending = true; var p = profile;
       post({ action: 'save', code: p.code, num: p.num, token: p.tok, data: b }).then(function (res) {
-        savePending = false;
-        if (res.ok) { lastPushed = sig; remote = b; if (note === NOTE_OFFLINE) { note = ''; render(); } }
-        else if (res.error === 'auth' && profile === p) { p.tok = ''; lsSet(PROFILE_KEY, p); note = NOTE_REAUTH; render(); }
+        try {
+          savePending = false;
+          if (res.ok) { lastPushed = sig; remote = b; saveRetry = 0; if (note === NOTE_OFFLINE) { note = ''; render(); } }
+          else if (res.error === 'auth') { if (profile === p) { p.tok = ''; lsSet(PROFILE_KEY, p); note = NOTE_REAUTH; render(); } }
+          else if (res.error !== 'bad' && saveRetry < SAVE_RETRY_MAX) {
+            // 실패하면 8~15초 뒤 다시 (연속 5번까지). 그 뒤는 90초 타이머가 이어서 해요
+            saveRetry++;
+            clearTimeout(saveRetryTimer);
+            saveRetryTimer = setTimeout(function () { pushSave(false); }, 8000 + Math.random() * 7000);
+          }
+        } catch (e) { savePending = false; }
       });
     } catch (e) { savePending = false; }
   }
+  // 떠날 때 저장: beacon 은 서버가 받았는지 알 수 없어서 lastPushed 는 건드리지 않아요 (같은 내용으로 연달아 쏘는 것만 막아요)
   function beaconSave() {
     try {
       if (!endpoint || !profile || !profile.tok || !navigator.sendBeacon) return;
       var b = mergeBlob(collect(), remote), sig = sigOf(b);
-      if (sig === lastPushed || (!hasProgress(b) && !b.fun)) return;
+      if (sig === lastPushed || sig === lastBeacon || (!hasProgress(b) && !b.fun)) return;
       var blob = new Blob([JSON.stringify({ action: 'save', code: profile.code, num: profile.num, token: profile.tok, data: b })], { type: 'text/plain;charset=UTF-8' });
-      if (navigator.sendBeacon(endpoint, blob)) lastPushed = sig;
+      if (navigator.sendBeacon(endpoint, blob)) lastBeacon = sig;
     } catch (e) {}
   }
   function startSaveTimer() { if (saveTimer || !endpoint) return; saveTimer = setInterval(function () { pushSave(false); }, SAVE_MS); }
@@ -387,7 +442,7 @@
     '.net-joined b{color:var(--teal,#2a9d8f)}',
     '.net-link{background:none;border:0;padding:0;color:var(--accent,#e76f51);text-decoration:underline;cursor:pointer;font:inherit}',
     '.net-note{font-size:14px;color:#5c677d;margin-top:3px}',
-    '.net-ask{margin-top:8px;padding:9px 11px;border-radius:12px;background:#fff8e6;border:2px solid #f4d58d;font-size:15.5px}',
+    '.net-ask{margin-top:8px;padding:9px 11px;border-radius:12px;background:#fff8e6;border:2px solid #f4d58d;font-size:15.5px;word-break:keep-all}',
     '.net-pin{letter-spacing:6px}',
     '.net-hint.net-free{margin-top:5px;font-size:14px}',
     '.net-teach{display:block;margin-top:6px;text-align:right;font-size:12px;color:inherit;opacity:.55}'
@@ -454,7 +509,7 @@
 
     ui = { box: box, openBtn: openBtn, form: form, joined: joined, inCode: inCode, inNum: inNum, inNick: inNick, ask: ask, goBtn: goBtn, closeBtn: closeBtn, noteEl: noteEl, msg: msg, edit: false, editing: false, step: 0 };
 
-    function resetStep() { ui.step = 0; nickLabel.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
+    function resetStep() { ui.step = 0; ui.freeAsk = false; nickLabel.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
     openBtn.onclick = function () { ui.edit = true; resetStep(); render(); try { inCode.focus(); } catch (e) {} };
     closeBtn.onclick = function () { ui.edit = false; resetStep(); render(); };
     inCode.addEventListener('input', function () {
@@ -468,6 +523,21 @@
       FREE = true; lsSet(FREE_KEY, 1); profile = null; note = ''; ui.edit = false; resetStep();
       inCode.value = ''; freeLook(); render();
       setTimeout(function () { try { var sb = document.getElementById('btnStart'); if (sb && !sb.disabled && titleShowing()) sb.click(); } catch (e) {} }, 80);
+    }
+    // AAAAA 는 선생님께 기록이 가지 않아요: 먼저 확인받아요 (확인 상자가 떠 있는 동안 다시 제출하면 상자만 그대로)
+    function askFree() {
+      if (ui.freeAsk && ask.style.display !== 'none') return;
+      ui.freeAsk = true; msg.textContent = '';
+      ask.textContent = ''; ask.style.display = '';
+      ask.appendChild(el('b', '', 'AAAAA로 하면 선생님께 활동 기록이 가지 않아요.'));
+      ask.appendChild(el('div', '', '우리 반 수업이라면 선생님께 받은 반 코드를 넣어 주세요.'));
+      var bs = el('div', 'net-btns');
+      var y = el('button', '', '반 코드 넣을게요'); y.type = 'button';
+      var n = el('button', 'net-ghost', '그래도 시작'); n.type = 'button';
+      y.onclick = function () { ui.freeAsk = false; ask.style.display = 'none'; inCode.value = ''; freeLook(); try { inCode.focus(); } catch (e) {} };
+      n.onclick = function () { ui.freeAsk = false; ask.style.display = 'none'; goFree(); };
+      bs.appendChild(y); bs.appendChild(n); ask.appendChild(bs);
+      try { y.focus(); } catch (e) {}
     }
     ui.freeLook = freeLook;
     inNum.addEventListener('input', resetStep);
@@ -490,7 +560,7 @@
         if (profile.tok) note = '☁️ 자동으로 저장돼요.';
         render();
       };
-      postRetry({ action: 'login', code: code, num: num, nick: nick, lesson: lesson }, 4, function (k, t) { goBtn.textContent = '연결 중… (' + k + '/' + t + ')'; msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }).then(function (res) {
+      postRetry({ action: 'login', code: code, num: num, nick: nick, lesson: lesson }, 4, function (k, t) { goBtn.textContent = '연결 중… (' + k + '/' + t + ')'; msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }, UI_TIMEOUT_MS).then(function (res) {
         goBtn.disabled = false; goBtn.textContent = '참여'; msg.textContent = '';
         if (res.ok) {
           var me = code + '|' + num, owner = lsRaw(OWNER_KEY), local = collect();
@@ -526,7 +596,7 @@
       var code = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
       var num = parseInt(inNum.value, 10);
       msg.className = 'net-msg';
-      if (code === FREE_CODE) { goFree(); return false; }
+      if (code === FREE_CODE) { askFree(); return false; }
       if (code.length !== 5) { msg.textContent = '반 코드 5글자를 적어 주세요.'; return false; }
       if (!(num >= 1 && num <= 99)) { msg.textContent = '번호를 1~99 숫자로 적어 주세요.'; return false; }
       if (ui.step === 1) {
@@ -537,7 +607,7 @@
       }
       // 먼저 선생님 명단에서 이 번호의 이름을 찾아요
       goBtn.disabled = true; goBtn.textContent = '확인 중…'; msg.textContent = ''; ask.style.display = 'none';
-      postRetry({ action: 'rosterGet', code: code, num: num }, 3, function () { msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }).then(function (res) {
+      postRetry({ action: 'rosterGet', code: code, num: num }, 3, function () { msg.textContent = '서버가 바빠요. 자동으로 다시 해 보는 중이에요…'; }, UI_TIMEOUT_MS).then(function (res) {
         goBtn.disabled = false; goBtn.textContent = '참여'; msg.textContent = '';
         if (res.ok && res.nick) {
           ask.textContent = ''; ask.style.display = '';
@@ -627,7 +697,7 @@
       var jc = el('button', 'net-link', '반 코드 넣기'); jc.type = 'button';
       jc.onclick = function () { ui.edit = true; ui.step = 0; ui.msg.textContent = ''; ui.inCode.value = ''; if (ui.freeLook) ui.freeLook(); render(); try { ui.inCode.focus(); } catch (e) {} };
       ui.joined.appendChild(jc);
-      ui.joined.appendChild(el('div', 'net-note', '기록은 이 기기에만 남아요.'));
+      ui.joined.appendChild(el('div', 'net-note', '선생님께 활동 기록이 가지 않아요. 기록은 이 기기에만 남아요.'));
     } else if (note && !showF) {
       ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (미리보기용) · ' + note;
     } else {
@@ -649,7 +719,7 @@
   // 저장용 표(token)를 조용히 받아 와요: 비밀번호가 없어져서 반 코드 + 번호만으로 돼요
   function relogin(p) {
     try {
-      postRetry({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }, 4).then(function (res) {
+      postRetry({ action: 'login', code: p.code, num: p.num, nick: p.nick, lesson: lesson }, 4, null, UI_TIMEOUT_MS).then(function (res) {
         syncing = false;
         if (profile === p && res.ok) fixName(p.code, p.num, res.fixed);
         if (profile !== p || !res.ok || typeof res.token !== 'string' || !res.token) return;
@@ -682,7 +752,8 @@
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'hidden') { beaconFlush(); beaconSave(); } else flush(true);
+        if (document.visibilityState === 'hidden') { beaconFlush(); beaconSave(); }
+        else { flush(true); lastBeacon = ''; pushSave(false); } // 다시 보이면 떠날 때 쏜 저장도 서버에 확인받아요
       });
       window.addEventListener('pagehide', function () { beaconFlush(); beaconSave(); });
       window.addEventListener('online', function () { flush(true); });
@@ -707,7 +778,7 @@
       if (profile) syncing = true;
       if (profile && profile.tok) {
         var p2 = profile;
-        postRetry({ action: 'load', code: p2.code, num: p2.num, token: p2.tok }, 4).then(function (res) {
+        postRetry({ action: 'load', code: p2.code, num: p2.num, token: p2.tok }, 4, null, UI_TIMEOUT_MS).then(function (res) {
           if (res.error !== 'auth' || profile !== p2) syncing = false;
           if (profile !== p2) return;
           if (res.ok) {
