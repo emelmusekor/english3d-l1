@@ -617,7 +617,7 @@ body.game #title .funMedals i{background:rgba(255,255,255,.08)}
 @media (prefers-reduced-motion:reduce){body.game #nav.here .navIc,body.game #title .panel>#btnStart.restart.arm{animation:none}}
 /* 함께 하기 칩: 미션 카드 바로 아래에 두고, 칩이 보이면 '가볼 곳' 목록을 그만큼 내려요 (태블릿·컴퓨터) */
 @media (min-width:641px){
-  body.game #mpChip{top:calc(var(--hudB,130px) + 8px)}
+  body.game #mpChip{top:calc(var(--hudB,130px) + 8px);bottom:auto}
   body.game:has(#mpChip.show) #hl{top:max(calc(var(--hudB,130px) + 78px),30vh)}
 }
 /* 시작 화면에서는 터치 단추(말 걸기·조이스틱·점프)를 숨겨요 */
