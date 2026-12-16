@@ -1,6 +1,6 @@
 /* 영어 3D 학교 · 우리 반 기록 보내기 (선택 기능)
  * - net-config.js 의 endpoint 가 비어 있으면 아무것도 안 해요.
- * - 반 코드 + 번호(명단이 있으면 이름 확인)로 참여해야 시작할 수 있어요. (autotest·stage·review·wrap·solo 같은 개발·선생님 주소만 예외)
+ * - 처음엔 반 코드 없이 바로 시작해요(기록은 이 기기에만). 시작 화면의 '반 코드' 단추로 참여하면 반 기록·함께 하기가 켜져요. (2026-12-16 바꿈, 전에는 참여해야 시작)
  * - 반 코드가 없으면 반 코드 칸에 AAAAA: 서버에 아무것도 보내지 않고 이 기기에서만 해요(PROFILE_KEY + '_free' 에 1).
  * - 어떤 경우에도 오류를 밖으로 던지지 않아요.
  * - 이어하기 저장: 반 코드 + 번호로 들어오면 진행 상황을 서버에 올리고, 다른 컴퓨터에서도 내려받아요. (학생 비밀번호는 없어요)
@@ -444,7 +444,9 @@
     '.net-note{font-size:14px;color:#5c677d;margin-top:3px}',
     '.net-ask{margin-top:8px;padding:9px 11px;border-radius:12px;background:#fff8e6;border:2px solid #f4d58d;font-size:15.5px;word-break:keep-all}',
     '.net-pin{letter-spacing:6px}',
-    '.net-hint.net-free{margin-top:5px;font-size:14px}',
+    '.net-joined.net-joined-free{background:none!important;padding:0!important;text-align:right}',
+    'body.game #title .net-pill{background:rgba(42,157,143,.16);border:1px solid rgba(99,211,196,.5);color:var(--cream,#f5ecd7)}',
+    '.net-pill{border:0;border-radius:14px;padding:6px 14px;font:inherit;font-size:15px;cursor:pointer;background:#eef2f7;color:var(--ink,#1d3557)}',
     '.net-teach{display:block;margin-top:6px;text-align:right;font-size:12px;color:inherit;opacity:.55}'
   ].join('\n');
 
@@ -488,7 +490,6 @@
     var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false' }, 'net-wide');
     var nickLabel = inNick.parentNode; nickLabel.style.display = 'none'; // 명단에 이름이 없을 때만 보여요
     form.appendChild(row);
-    form.appendChild(el('div', 'net-hint net-free', '반 코드가 없으면 AAAAA 를 입력하세요'));
     var btns = el('div', 'net-btns');
     var goBtn = el('button', '', '참여'); goBtn.type = 'submit';
     var closeBtn = el('button', 'net-ghost', '닫기'); closeBtn.type = 'button';
@@ -678,6 +679,7 @@
     ui.closeBtn.style.display = on || DEV || FREE ? '' : 'none';
     ui.noteEl.textContent = !on && note ? note : '';
     ui.joined.textContent = '';
+    ui.joined.className = !on && FREE ? 'net-joined net-joined-free' : 'net-joined';
     if (on) {
       ui.joined.appendChild(document.createTextNode('🏫 '));
       var b = el('b', '', (profile.name ? profile.name + ' ' : '') + profile.num + '번 ' + profile.nick);
@@ -693,11 +695,9 @@
       if (note) ui.joined.appendChild(el('div', 'net-note', note));
       else if (profile.tok) ui.joined.appendChild(el('div', 'net-note', '☁️ 자동으로 저장돼요.'));
     } else if (FREE) {
-      ui.joined.appendChild(document.createTextNode('🙂 반 코드 없이 하는 중 · '));
-      var jc = el('button', 'net-link', '반 코드 넣기'); jc.type = 'button';
+      var jc = el('button', 'net-pill', '🏫 반 코드'); jc.type = 'button'; jc.id = 'netOpen';
       jc.onclick = function () { ui.edit = true; ui.step = 0; ui.msg.textContent = ''; ui.inCode.value = ''; if (ui.freeLook) ui.freeLook(); render(); try { ui.inCode.focus(); } catch (e) {} };
       ui.joined.appendChild(jc);
-      ui.joined.appendChild(el('div', 'net-note', '선생님께 활동 기록이 가지 않아요. 기록은 이 기기에만 남아요.'));
     } else if (note && !showF) {
       ui.openBtn.textContent = '🏫 우리 반으로 참여하기 (미리보기용) · ' + note;
     } else {
@@ -744,6 +744,7 @@
       if (!endpoint) return;
       try { FREE = !SOLO && lsGet(FREE_KEY) === 1; } catch (e) {}
       profile = SOLO || FREE ? null : loadProfile();
+      if (!profile && !SOLO && !DEV) FREE = true; // 참여 전: 반 코드 없이 바로 시작(기록은 이 기기에만, 함께 하기는 반 코드로)
       if (!profile && !DEV && !FREE) { try { if (/[?&](go|portal|skip)\b/.test(location.search)) { location.replace(location.pathname); return; } } catch (e) {} } // 참여 없이 단원 안으로 바로 들어오는 주소도 시작 화면으로
       var q = lsGet(QUEUE_KEY);
       queue = Array.isArray(q) ? q.filter(function (x) { return x && x.e && x.c && x.l; }) : [];
