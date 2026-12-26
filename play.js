@@ -2473,7 +2473,7 @@ function lwThing(kind, emoji, name, at, price, re) {
   return th;
 }
 // 2.5D: 타는 동안 캐릭터를 가리는 지붕·풍선은 비쳐 보이게 해요 (엔진은 내가 서 있던 탑승장 자리 기준으로만 지붕을 숨겨서요)
-const LWG = { map: new Map(), mats: new Map(), list: null, t: 9, ray: new THREE.Raycaster() };
+const LWG = { map: new Map(), mats: new Map(), list: null, t: 9, ray: new THREE.Raycaster() }; LWG.ray.camera = camera;
 function lwGhostOff() { for (const [m, mat] of LWG.map) m.material = mat; LWG.map.clear(); LWG.list = null; LWG.t = 9; }
 function lwGhost(s, dt) {
   if ((LWG.t += dt) < 0.15) return; LWG.t = 0;

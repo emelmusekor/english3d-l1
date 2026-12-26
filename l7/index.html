@@ -4,9 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>영어 3D 마을 · Lesson 7</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e2550'/%3E%3Ctext x='32' y='44' font-family='Arial' font-weight='700' font-size='32' text-anchor='middle' fill='%23f4c25a'%3EE6%3C/text%3E%3C/svg%3E">
+<meta name="description" content="초등 영어 6학년 7단원 &quot;How Often Do You Exercise?&quot;. 3D 마을을 돌아다니며 친구들과 영어로 묻고 답하는 게임입니다.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="영어 3D 마을 · Lesson 7">
+<meta property="og:description" content="초등 영어 6학년 7단원 &quot;How Often Do You Exercise?&quot;. 3D 마을을 돌아다니며 친구들과 영어로 묻고 답하는 게임입니다.">
+<meta property="og:image" content="https://emelmusekor.github.io/shots/english3d-l1.webp">
+<meta property="og:url" content="https://emelmusekor.github.io/english3d-l1/l7/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap">
-<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../style.css?v=1226">
 </head>
 <body class="game">
 <canvas id="c"></canvas>
@@ -115,6 +124,13 @@
   </div>
 </div>
 <div id="err"></div>
+<div id="ldBox" role="status"><div><i id="ldBar"></i><span id="ldText">불러오는 중</span></div></div>
+<script>
+  (function () { // 시작 화면 없이 바로 들어온 때는 화면 가운데에 막대를 보여 줘요. 다 불러오기 전에 누른 '시작하기'는 기억해 둬요
+    if (/[?&](go|portal|skip|stage)\b/.test(location.search)) { document.body.classList.add('ldFull'); }
+    var b = document.getElementById('btnStart'); if (b) b.onclick = function () { window.__want = 1; b.textContent = '곧 시작해요'; };
+  })();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="../net-config.js"></script>
@@ -123,7 +139,7 @@
 <script>
   // 글꼴을 먼저 불러온 뒤 3D 글자를 그려요
   (function () {
-    var go = function () { var s = document.createElement('script'); s.src = 'game.js'; document.body.appendChild(s); };
+    var go = function () { var s = document.createElement('script'); s.src = 'game.js?v=1226'; document.body.appendChild(s); };
     var done = false, t;
     var once = function () { if (done) return; done = true; clearTimeout(t); go(); };
     if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Jua'), document.fonts.load('700 40px "Gowun Batang"', '가Aa')]).then(once, once); else once();

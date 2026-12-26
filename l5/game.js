@@ -393,18 +393,22 @@ const haloTex = (() => {
 const talkRing = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.78, 32), new THREE.MeshBasicMaterial({ color: 0x20c997, transparent: true, opacity: 0.75, depthWrite: false, side: THREE.DoubleSide }));
 talkRing.rotation.x = -Math.PI / 2; talkRing.position.y = 0.05; talkRing.visible = false; scene.add(talkRing);
 // 얼굴 그림(초상화): 사람 모델을 작은 그림으로 찍어요
-const PORT = { cache: {}, N: 224 };
+const PORT = { cache: {}, N: 224, todo: [] };
+const FACE0 = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='; // 얼굴 그림이 그려지기 전의 빈 그림
+function portSet() {
+  if (PORT.rt) return;
+  const N = PORT.N;
+  PORT.rt = new THREE.WebGLRenderTarget(N, N);
+  PORT.scene = new THREE.Scene(); PORT.scene.add(new THREE.HemisphereLight(0xffffff, 0xc8b8a0, 1.7));
+  const d = new THREE.DirectionalLight(0xfff4e0, 1.7); d.position.set(1.5, 2.5, 3); PORT.scene.add(d);
+  PORT.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20); PORT.cam.position.set(0, 1.68, 2.45); PORT.cam.lookAt(0, 1.63, 0);
+}
 function portrait(opts, key) {
   if (PORT.cache[key] !== undefined) return PORT.cache[key];
   let url = '';
   try {
     const N = PORT.N;
-    if (!PORT.rt) {
-      PORT.rt = new THREE.WebGLRenderTarget(N, N);
-      PORT.scene = new THREE.Scene(); PORT.scene.add(new THREE.HemisphereLight(0xffffff, 0xc8b8a0, 1.7));
-      const d = new THREE.DirectionalLight(0xfff4e0, 1.7); d.position.set(1.5, 2.5, 3); PORT.scene.add(d);
-      PORT.cam = new THREE.PerspectiveCamera(26, 1, 0.1, 20); PORT.cam.position.set(0, 1.68, 2.45); PORT.cam.lookAt(0, 1.63, 0);
-    }
+    portSet();
     const g = makePerson(Object.assign({}, opts, { scale: 1, adult: opts.adult != null ? opts.adult : undefined }));
     g.scale.setScalar(1); g.userData.tag.visible = false; g.userData.mark.visible = false; g.rotation.y = 0.32; PORT.scene.add(g);
     const prev = renderer.getRenderTarget(), pc = renderer.getClearColor(new THREE.Color()), pa = renderer.getClearAlpha();
@@ -443,14 +447,15 @@ function initUI2() {
     const bs = document.querySelector('#btnStart');
     if (bs) {
       const w = document.createElement('div'); w.className = 'avatarPick';
-      w.innerHTML = '<div class="apT">🙋 내 캐릭터를 골라요</div><div class="apRow">' + AVATARS.map(k => `<button type="button" data-k="${k}"><img alt="" src="${window.__avatar.portrait(k)}"><span>${k}</span></button>`).join('') + '</div>';
+      w.innerHTML = '<div class="apT">🙋 내 캐릭터를 골라요</div><div class="apRow">' + AVATARS.map(k => `<button type="button" data-k="${k}"><img alt="" src="${FACE0}"><span>${k}</span></button>`).join('') + '</div>';
       bs.parentElement.insertBefore(w, bs);
       const mark = () => w.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === avatarKey()));
       w.querySelectorAll('button').forEach(b => b.onclick = () => { window.__avatar.set(b.dataset.k); mark(); setMe(); try { beep('ok'); } catch (e) {} });
       mark();
     }
     const me = document.createElement('img'); me.id = 'meFace'; me.alt = ''; ui.stars.parentElement.insertBefore(me, ui.stars.parentElement.firstChild);
-    const setMe = () => { const u = window.__avatar.portrait(); if (u) me.src = u; else me.style.display = 'none'; }; setMe();
+    const setMe = () => { const u = window.__avatar.portrait(); if (u) me.src = u; else me.style.display = 'none'; }; me.src = FACE0; PORT.todo.push(setMe);
+    document.querySelectorAll('.avatarPick button').forEach(b => PORT.todo.push(() => { const u = window.__avatar.portrait(b.dataset.k); if (u) b.querySelector('img').src = u; }));
     // 대화 상자에 말하는 사람 얼굴
     const face = document.createElement('img'); face.id = 'dlgFace'; face.alt = ''; ui.dlg.appendChild(face);
     const upd = () => {
@@ -668,8 +673,11 @@ function mergeBuild(cand, qs0) {
   if (!MERGE.timer) MERGE.timer = setInterval(() => { try { mergeGuard(); } catch (e) {} }, 500);
   if (qs0.has('mergecheck') && !MERGE.chk) MERGE.chk = setInterval(() => { if (MERGE.log.length) document.documentElement.dataset.mergebad = MERGE.reverted + ' ' + MERGE.log.slice(0, 30).join(' ; '); }, 1000);
 }
+// 세계 꾸미기는 네 걸음: 시작할 때는 한 화면에 한 걸음씩 해서 진행 막대가 움직여요
+const FX2_STEPS = [detailWorld, decorate, () => initUI2(), () => mergeStatic()];
+function fx2Step() { const f = FX2_STEPS.shift(); if (f) try { f(); } catch (e) { console.warn(e); } if (!FX2_STEPS.length) FX2.ready = true; }
 function fx2Tick(dt, t) {
-  if (!FX2.ready) { FX2.ready = true; try { detailWorld(); } catch (e) { console.warn(e); } try { decorate(); } catch (e) { console.warn(e); } initUI2(); try { mergeStatic(); } catch (e) { console.warn(e); } }
+  while (!FX2.ready) fx2Step();
   for (const f of FX2.tickers) f(dt, t);
   FX2.butter.forEach((b, i) => {
     b.G.visible = GFX.high || i < 2; if (!b.G.visible) return;
@@ -742,7 +750,7 @@ function detailWorld() {
   }
   const parts = [], glass = [], hit = new THREE.Box3();
   const busy = (skip, x1, y1, z1, x2, y2, z2) => { hit.min.set(Math.min(x1, x2), y1, Math.min(z1, z2)); hit.max.set(Math.max(x1, x2), y2, Math.max(z1, z2)); for (const k of boxes) if (!skip.includes(k.o) && k.b.intersectsBox(hit)) return true; return false; };
-  const ray = new THREE.Raycaster(), upV = new THREE.Vector3(0, 1, 0), org = new THREE.Vector3();
+  const ray = new THREE.Raycaster(), upV = new THREE.Vector3(0, 1, 0), org = new THREE.Vector3(); ray.camera = camera;
   const roofY = (x, z) => { org.set(x, 1.7, z); ray.set(org, upV); ray.far = 9; for (const h of ray.intersectObjects(scene.children, true)) { const o = h.object; if (o === sky || o === clouds || o.isSprite || o.isPoints || o.isInstancedMesh || (o.parent && o.parent === clouds)) continue; return 1.7 + h.distance; } return 0; };
   for (const w of walls) {
     const p = w.geometry.parameters, ax = p.width >= p.depth, L = ax ? p.width : p.depth, T = ax ? p.depth : p.width, h = p.height, c = w.position, hex = w.material.color.getHex();
@@ -3388,7 +3396,43 @@ function update(dt, t) {
   { const ms = performance.now(); if (ms - mapTick > (GFX.lite ? 200 : 100)) { mapTick = ms; drawMap(); miniDraw(); } } // 지도: 실제 시간으로 1초에 10번 (가볍게 그릴 때는 5번). 장면이 느려도 늦지 않게
   skinTick(dt);
 }
+// 처음 한 번: 꾸미기를 나눠 하고, 셰이더를 한꺼번에 맡겨 두고(하나씩 기다리면 화면이 몇 초 멈춰요), 그림을 나눠 올린 뒤에 그리기 시작해요
+const WARM = { on: true, k: 0, n: 0, t0: 0, play: 0, tex: null, keep: [] };
+function warmSay(v) { try { const b = $('#ldBar'); if (b) { b.style.width = Math.round(v * 100) + '%'; $('#ldText').textContent = '불러오는 중 ' + Math.round(v * 100) + '%'; } } catch (e) {} }
+function warmDone() { WARM.on = false; document.body.classList.add('ready'); lastT = performance.now();
+  try { if (started && S.stage < STAGES.length - 1) showBanner(STAGES[S.stage].title, plainText(objective.text)); } catch (e) {} } // 불러오는 동안 가려졌던 첫 미션 안내
+function warmDepth() { // 그림자용 셰이더
+  const d = new THREE.Scene(), geo = new THREE.BoxGeometry(), seen = new Set(), fog = scene.fog;
+  scene.traverse(o => { if (!o.castShadow || !o.material) return; for (const m of [].concat(o.material)) {
+    const at = m.alphaTest > 0 && m.map, inst = o.isInstancedMesh ? (o.instanceColor ? 2 : 1) : 0, k = [m.side, inst, at ? 1 : 0].join(); if (seen.has(k)) continue; seen.add(k);
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: [THREE.BackSide, THREE.FrontSide, THREE.DoubleSide][m.side] }); if (at) { dm.map = m.map; dm.alphaTest = m.alphaTest; }
+    const q = inst ? new THREE.InstancedMesh(geo, dm, 1) : new THREE.Mesh(geo, dm); if (inst === 2) q.setColorAt(0, new THREE.Color(1, 1, 1)); d.add(q); } });
+  const rt = new THREE.WebGLRenderTarget(4, 4); scene.fog = null; renderer.setRenderTarget(rt); renderer.compile(d, camera, scene); renderer.setRenderTarget(null); scene.fog = fog; WARM.keep.push(d, rt);
+}
+function warmStep(now) { // 다 되면 true
+  if (!WARM.t0) WARM.t0 = now;
+  if (WARM.k === 0) { if (!FX2.ready) { const n = FX2_STEPS.length; fx2Step(); warmSay(0.3 + 0.1 * (4 - n)); return false; } WARM.k = 1; WARM.t1 = now; return false; }
+  if (WARM.k === 1) { // 놀이 층(play.js)이 물건을 다 놓을 때까지 (오래 걸리면 기다리지 않아요)
+    if (!WARM.play && now - WARM.t1 < 2500) return false;
+    if (WARM.n++ < 3) { update(0, now / 1000); warmSay(0.62 + 0.03 * WARM.n); return false; }
+    WARM.k = 2; return false;
+  }
+  if (WARM.k === 2) {
+    gfxTick(0, now); scene.updateMatrixWorld(); camera.updateMatrixWorld(); renderer.compile(scene, camera); if (renderer.shadowMap.enabled) warmDepth();
+    try { portSet(); const g = makePerson({ name: 'Nara', scale: 1 }); g.userData.tag.visible = false; PORT.scene.add(g); renderer.setRenderTarget(PORT.rt); renderer.compile(PORT.scene, PORT.cam); renderer.setRenderTarget(null); PORT.scene.remove(g); } catch (e) { renderer.setRenderTarget(null); }
+    const s = new Set(); scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'alphaMap', 'roughnessMap', 'bumpMap']) if (m[k] && m[k].image) s.add(m[k]); });
+    WARM.tex = [...s]; WARM.k = 3; WARM.i = 0; return false;
+  }
+  if (WARM.k === 3) { // 그림 올리기: 한 화면에 12ms 만큼만
+    const t0 = performance.now(); while (WARM.i < WARM.tex.length && performance.now() - t0 < 12) renderer.initTexture(WARM.tex[WARM.i++]);
+    const p = renderer.info.programs, ok = p.filter(q => q.isReady()).length; warmSay(0.72 + 0.27 * (0.4 * WARM.i / Math.max(1, WARM.tex.length) + 0.6 * ok / Math.max(1, p.length)));
+    if (WARM.i < WARM.tex.length || (ok < p.length && now - WARM.t0 < 20000)) return false;
+    WARM.tex = null; return true;
+  }
+}
 function loop(now) {
+  if (WARM.on) { let ok = true; try { ok = warmStep(now); } catch (e) { console.warn(e); } if (ok) warmDone(); requestAnimationFrame(loop); return; }
+  if (PORT.todo.length && WARM.n++ % 3 === 0) try { PORT.todo.shift()(); } catch (e) {}
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   update(dt, now / 1000);
   gfxTick(dt, now);
@@ -3812,6 +3856,7 @@ function pickOpen() {
   PICK.t = performance.now(); $('#title').classList.add('picking'); $('#title').scrollTop = 0; pickDraw();
 }
 $('#btnStart').onclick = pickOpen;
+if (window.__want) setTimeout(() => { if (!started) pickOpen(); }, 0); // 불러오는 동안 미리 눌렀어요
 // 시작 화면에서 Enter = 시작하기(레슨 고르기)
 addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || started || !$('#title').classList.contains('show') || $('#title').classList.contains('picking')) return;
@@ -3869,7 +3914,7 @@ try { const n = document.querySelector('script[src$="net.js"]'); if (n) { const 
 window.__play = { scene, camera, P, CAM, L, NPC, NAV, navGrid, navFind, colliders, collide, keys, touch, GFX, FX2, tickers: FX2.tickers, haloTex, beep, confetti, toast, textSprite, speak, isTouch, calm, prompt: ui.prompt, lessonNo,
   lock(on) { dlgOpen = !!on; if (on) { if (document.pointerLockElement) document.exitPointerLock(); for (const k in keys) keys[k] = false; } }, // 영어 관문 창이 떠 있는 동안 걷기·말 걸기를 멈춰요
   get S() { return S; }, get started() { return started; }, get dlgOpen() { return dlgOpen; }, get busy() { return busy; }, get nearNPC() { return nearNPC; }, get items() { return items; }, get objective() { return objective; } };
-try { const n = document.querySelector('script[src$="net.js"]'); if (n) { const s = document.createElement('script'); s.src = n.getAttribute('src').replace(/net\.js$/, 'play.js'); document.body.appendChild(s); } } catch (e) {}
+try { const n = document.querySelector('script[src$="net.js"]'); if (n) { const s = document.createElement('script'); s.src = n.getAttribute('src').replace(/net\.js$/, 'play.js'); s.onload = s.onerror = () => { WARM.play = 1; }; document.body.appendChild(s); } else WARM.play = 1; } catch (e) { WARM.play = 1; }
 })();
 // 개발용 화면 위치: ?view=x,z,yaw  /  ?dlg=1
 (() => { const q = new URLSearchParams(location.search); const G = window.__game; if (q.has('view')) { const [x, z, y] = q.get('view').split(',').map(Number); G.P.x = x; G.P.z = z; G.P.yaw = y; } })();

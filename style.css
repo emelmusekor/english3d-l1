@@ -289,7 +289,7 @@ body.touch #mpChip.show~#mpEmoBtn{display:block}
 #decoPick{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;margin:-4px auto 10px;max-width:560px}
 #decoPick .dpT{font-size:14px;color:var(--muted);margin-right:2px}
 #decoPick button{width:54px;height:42px;padding:2px 0 0;font-family:inherit;cursor:pointer;border:2px solid transparent;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.1);font-size:18px;line-height:1.1;transition:.15s;transform:none}
-#decoPick button small{display:block;font-size:10.5px;color:var(--ink);white-space:nowrap}
+#decoPick button small{display:block;font-size:12.5px;color:var(--ink);white-space:nowrap}
 #decoPick button:hover{transform:translateY(-2px)}
 #decoPick button.on{border-color:var(--teal);background:#e6fcf5;transform:translateY(-2px)}
 #decoPick button.lock{background:#eef2f6;box-shadow:none;font-size:14px;opacity:.75}
@@ -684,3 +684,15 @@ body.touch #coachX{width:44px;height:44px;font-size:18px;right:2px;top:2px}
 body.touch #coach>b{padding-right:46px}
 @media (prefers-reduced-motion:reduce){#coachJoy,#coachJoy i{animation:none}}
 body.game.touch .hud .btns button{width:44px;height:44px}
+/* 불러오는 동안의 진행 막대 */
+#ldBox{position:fixed;left:0;right:0;bottom:0;z-index:60;pointer-events:none;padding:0 16px 14px;display:flex;justify-content:center;transition:opacity .35s}
+#ldBox>div{position:relative;width:min(420px,100%);height:32px;border-radius:999px;overflow:hidden;background:#0d1028;border:1px solid rgba(232,194,106,.7)}
+#ldBox i{position:absolute;left:0;top:0;bottom:0;width:4%;background:linear-gradient(90deg,#c8962e,#f4c25a);transition:width .25s}
+#ldBox span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;text-shadow:0 1px 3px #000,0 0 2px #000}
+body.ldFull #ldBox{top:0;align-items:center;background:#14183a;pointer-events:auto;padding:16px}
+body.ready #ldBox{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+body.game #title .avatarPick img{background:rgba(255,255,255,.08);border-radius:50%}
+/* 누르기 쉬운 크기 */
+body.game #netOpen.net-pill{min-height:40px}
+body.game #title #btnResetLesson{flex:0 0 auto!important;min-height:40px;padding:8px 18px!important;margin:8px auto 0!important}
+body.game #mpPanel .mpX{min-height:40px}
