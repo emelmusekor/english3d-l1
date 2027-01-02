@@ -154,7 +154,44 @@ function speak(text, who) {
 const canvas = $('#c');
 // 그래픽 카드 대신 CPU 로 그리는 크롬(SwiftShader·Microsoft Basic Render 등)이면 아주 느려요 → 처음부터 아주 가볍게, 계단 펴기(antialias) 끄기
 const SOFT_GPU = (() => { try { const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g) return ''; const d = g.getExtension('WEBGL_debug_renderer_info'); const r = String(d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); try { g.getExtension('WEBGL_lose_context').loseContext(); } catch (e) {} return /SwiftShader|Basic Render|llvmpipe|softpipe|Software/i.test(r) ? r : ''; } catch (e) { return ''; } })();
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !SOFT_GPU, powerPreference: 'high-performance' });
+// 조이스틱을 잡은 채 다른 손가락으로도 단추가 눌리게 (브라우저는 손가락이 하나일 때만 click 을 보내요)
+(() => {
+  const on = new Map(); let last = null, lastT = 0;
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') return; if (e.isPrimary) on.clear(); on.set(e.pointerId, { t: e.target, x: e.clientX, y: e.clientY, two: false }); if (on.size > 1) on.forEach(p => { p.two = true; }); }, true);
+  addEventListener('pointerup', e => {
+    const p = on.get(e.pointerId); on.delete(e.pointerId);
+    if (!p || !p.two || !p.t.closest || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 24) return;
+    const b = p.t.closest('button,a,label,summary,[role=button]'); if (!b || !b.isConnected || b.disabled) return;
+    last = b; lastT = performance.now(); b.click();
+  }, true);
+  addEventListener('pointercancel', e => on.delete(e.pointerId), true);
+  addEventListener('click', e => { if (e.isTrusted && last && performance.now() - lastT < 500 && last.contains(e.target)) { last = null; e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();
+// ---------- 그림 장치(WebGL) 돌려주기·되살리기 ----------
+// 아이패드에서는 앞 화면이 쓰던 그림 장치가 남아 있으면 새 화면이 뜨지 않을 수 있어요. 떠날 때 바로 돌려주고, 끊기면 다시 열어요
+const GLK = { bye: false, t: 0, url: null, back: null,
+  again() { // 1분에 두 번까지 저절로 다시 열고, 그래도 안 되면 알려 줘요
+    let a = [0, 0]; try { a = JSON.parse(sessionStorage.getItem('gl_retry')) || a; } catch (e) {}
+    if (Date.now() - a[0] > 60000) a = [Date.now(), 0];
+    if (a[1] < 2) { a[1]++; try { sessionStorage.setItem('gl_retry', JSON.stringify(a)); let u = ''; try { u = GLK.url ? GLK.url() : ''; } catch (e) {} setTimeout(() => { if (u) location.href = u; else location.reload(); }, 600); return; } catch (e) {} }
+    if (document.getElementById('glFail')) return;
+    const d = document.createElement('div'); d.id = 'glFail'; d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#141a33;color:#fff;font:700 19px/1.6 system-ui,"Malgun Gothic",sans-serif;text-align:center;word-break:keep-all';
+    d.innerHTML = '<p style="margin:0">3D 화면을 띄우지 못했어요.<br>다른 탭을 닫고 다시 열어 주세요.</p><button type="button" style="font:inherit;font-size:18px;min-height:48px;padding:10px 28px;border:0;border-radius:999px;background:#ffd166;color:#1d2440;cursor:pointer">다시 열기</button>';
+    d.querySelector('button').onclick = () => { try { sessionStorage.removeItem('gl_retry'); } catch (e) {} location.reload(); };
+    document.body.appendChild(d);
+  },
+  make(o) {
+    let r; try { r = new THREE.WebGLRenderer(o); if (r.getContext().isContextLost()) throw new Error('WebGL context lost'); } catch (e) { GLK.again(); throw e; }
+    const c = r.domElement;
+    c.addEventListener('webglcontextlost', () => { if (!GLK.bye) { clearTimeout(GLK.t); GLK.t = setTimeout(GLK.again, 4000); } });
+    c.addEventListener('webglcontextrestored', () => { clearTimeout(GLK.t); try { if (GLK.back) GLK.back(); } catch (e) {} });
+    addEventListener('pagehide', () => { GLK.bye = true; try { r.forceContextLoss(); r.dispose(); } catch (e) {} });
+    addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+    return r;
+  } };
+GLK.url = () => started ? location.pathname + '?go=1' : '';
+const renderer = GLK.make({ canvas, antialias: !SOFT_GPU, powerPreference: 'high-performance' });
 // 그래픽 품질: high(그림자·고해상도) / low(가볍게). G 키로 바꿀 수 있고, 느리면 자동으로 low.
 const GFX = { high: true, auto: true, soft: !!SOFT_GPU };
 // 화면 해상도 배율: 단계별 기본값에, 큰 화면이면 그리는 점 수 상한(백만 점 단위)을 둬요
@@ -327,8 +364,8 @@ function gfxTick(dt, now) {
       if (perf.samples.length >= 150 || (perf.samples.length >= 12 && now - perf.warm > 6000)) {
         const s = perf.samples.slice().sort((x, y) => x - y), fps = 1000 / s[s.length >> 1];
         perf.samples = []; perf.last = 0; perf.warm = now + 1500; perf.fps = Math.round(fps);
-        if (fps < 28 && GFX.high && GFX.auto) setQuality(false, true);
-        else if (fps < 24 && !GFX.high && !GFX.lite && (GFX.auto || !GFX.wantLite)) { setLite(true, true); perf.done = true; }
+        if (fps < 28 && GFX.high && GFX.auto) setQuality(false); // 저절로 가벼워질 때는 알림 없이
+        else if (fps < 24 && !GFX.high && !GFX.lite && (GFX.auto || !GFX.wantLite)) { setLite(true); perf.done = true; }
         else perf.done = true;
       }
     } else perf.last = 0;
@@ -2627,10 +2664,13 @@ function camTick(dt, t) {
     P.yaw += dy * k; P.pitch += (-0.04 - P.pitch) * k;
   }
   CAM.zoom += ((talkN && !CAM.iso ? 1 : 0) - CAM.zoom) * Math.min(1, dt * 6);
+  // 말하는 동안에는 얼굴이 대화 상자 위(화면 위에서 1/3쯤)에 오게 고개를 맞춰요. 키 작은 친구도 얼굴이 가리지 않아요
+  let tilt = 0; if (talkN && !CAM.iso) { const q = talkN.g; tilt = Math.max(-0.55, Math.min(0.15, Math.atan2(1.72 * q.scale.y - 1.61, Math.max(1, Math.hypot(q.position.x - P.x, q.position.z - P.z) + CAM.d)) - 0.24 - P.pitch)); }
+  CAM.tilt = (CAM.tilt || 0) + (tilt - (CAM.tilt || 0)) * Math.min(1, dt * 6);
   if (!CAM.third) {
     if (CAM.me) CAM.me.visible = false;
     camera.position.set(P.x, P.jy + 1.6 + (started ? Math.sin(t * 9) * 0.02 * walkIn : 0), P.z);
-    camera.rotation.y = P.yaw; camera.rotation.x = P.pitch; return;
+    camera.rotation.y = P.yaw; camera.rotation.x = P.pitch + CAM.tilt; return;
   }
   // 내 캐릭터
   const meLook = avatarKey(), key = meLook + ':' + avatarDeco;
@@ -2672,6 +2712,7 @@ function camTick(dt, t) {
   // 카메라: 머리 위 뒤쪽에서 오른쪽 어깨 너머로 봐요(앞사람이 내 캐릭터에 가리지 않게). 벽·천장·바닥을 뚫지 않게 당겨 와요
   const py = P.jy + 2.3 - 0.68 * CAM.zoom, cp = Math.cos(P.pitch), sp = Math.sin(P.pitch), hx = Math.sin(P.yaw) * cp, hz = Math.cos(P.yaw) * cp;
   let want = 4 * (1 - CAM.zoom);
+  if (talkN) want = Math.max(want, Math.min(1.2, 1.9 - Math.hypot(talkN.g.position.x - P.x, talkN.g.position.z - P.z))); // 바짝 붙어 말을 걸면 카메라만 조금 물러나요(얼굴이 화면을 꽉 채우지 않게)
   if (sp < -0.02) want = Math.min(want, (3.15 - py) / -sp);
   if (sp > 0.02) want = Math.min(want, (py - 0.4) / sp);
   let free = want; const ppl = Object.values(NPC);
@@ -2683,7 +2724,7 @@ function camTick(dt, t) {
   if (camBlocked(bx + rx * (sideT + 0.9), bz + rz * (sideT + 0.9)) || camBlocked(bx + rx * sideT, bz + rz * sideT) || camBlocked(bx + rx * sideT * 0.5, bz + rz * sideT * 0.5)) sideT = 0; // 오른쪽에 벽이 가까우면 가운데로
   CAM.side = sideT < CAM.side ? sideT : CAM.side + (sideT - CAM.side) * Math.min(1, dt * 3);
   camera.position.set(bx + rx * CAM.side, py - sp * CAM.d, bz + rz * CAM.side);
-  camera.rotation.y = P.yaw; camera.rotation.x = P.pitch;
+  camera.rotation.y = P.yaw; camera.rotation.x = P.pitch + CAM.tilt;
   g.visible = CAM.d > (g.visible ? 1.8 : 2.0); // 벽·나무에 밀려 너무 가까워지면 캐릭터를 숨겨요(머리가 화면을 가리지 않게)
 }
 
@@ -2956,7 +2997,7 @@ function lessonMedal(n) { // 시작 화면 단원 카드용: 저장에 적힌 �
     '.rvCh.right{background:#d3f9d8;border-color:#2b8a3e}.rvCh.wrong{background:#ffe3e3;border-color:#e03131}.rvCh:disabled{cursor:default}' +
     '.rvAns{min-height:56px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;margin:8px 0;border:2px dashed #cbd5e1;border-radius:14px;background:#fff}.rvAns span{background:#d3f9d8;border-radius:10px;padding:7px 12px;font-size:21px}.rvAns.fail span{background:#fff3bf}' +
     '.rvPool{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.rvPool button{min-height:50px;padding:8px 16px;border:2px solid #cbd5e1;background:#fff;border-radius:14px;font:inherit;font-size:21px;color:#1d3557;cursor:pointer}.rvPool button.shake{animation:rvShake .4s}@keyframes rvShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}' +
-    '.rvFb{min-height:30px;font-size:21px;margin:6px 0 2px;text-align:center}.rvNext,.rvBig{display:block;width:100%;min-height:54px;margin:8px 0 0;border:0;border-radius:16px;background:#f59f00;color:#fff;font:inherit;font-size:21px;cursor:pointer}.rvBig.alt{background:#eef1f6;color:#1d3557}' +
+    '.rvFb{min-height:30px;font-size:21px;margin:6px 0 2px;text-align:center}.rvNext,.rvBig{display:block;width:100%;min-height:54px;margin:8px 0 0;border:0;border-radius:16px;background:#f59f00;color:#2b1a00;font:inherit;font-size:21px;cursor:pointer}.rvBig.alt{background:#eef1f6;color:#1d3557}' +
     '.rvRes{text-align:center}.rvRes h2{font-size:28px;margin:6px 0}.rvRate{font-size:38px;margin:10px 0;line-height:1.2}.rvRate small{display:block;font-size:17px;color:#5b6577}.rvUp{color:#2b8a3e}.rvGem{font-size:22px;margin:6px 0;color:#1864ab}' +
     '#endReview{margin-bottom:8px}' +
     '@media (max-width:560px){.rvBox{padding:10px 12px 14px;border-radius:18px}.rvEn{font-size:22px}.rvKo{font-size:16px}.rvCh{font-size:19px;min-height:54px}.rvRate{font-size:32px}}';
@@ -3133,7 +3174,7 @@ if (/[?&]review\b/.test(location.search)) {
 const wrapPending = () => started && S.stage >= STAGES.length - 1 && !S.wrapDone;
 (() => {
   const st = document.createElement('style');
-  st.textContent = '.rvSteps{display:flex;gap:6px;margin:0 0 10px}.rvSteps span{flex:1;text-align:center;padding:7px 2px;border-radius:12px;background:#eef1f6;color:#7b8498;font-size:15px;white-space:nowrap}.rvSteps .now{background:#f59f00;color:#fff}.rvSteps .done{background:#d3f9d8;color:#2b8a3e}' +
+  st.textContent = '.rvSteps{display:flex;gap:6px;margin:0 0 10px}.rvSteps span{flex:1;text-align:center;padding:7px 2px;border-radius:12px;background:#eef1f6;color:#566076;font-size:15px;white-space:nowrap}.rvSteps .now{background:#f59f00;color:#2b1a00}.rvSteps .done{background:#d3f9d8;color:#1f6b2f}' +
     '.rvSay{font-size:20px;text-align:center;color:#1864ab;margin:14px 0 4px}.rvCard .rvEn{font-size:30px;text-align:center;margin:18px 0 6px}.rvCard .rvKo{text-align:center;font-size:19px}.rvCard .rvRow{justify-content:center}.rvLine{font-size:19px;margin:6px 0;color:#1d3557}' +
     '@media (max-width:560px){.rvSteps span{font-size:13px}.rvCard .rvEn{font-size:25px}}';
   document.head.appendChild(st);
@@ -4399,7 +4440,7 @@ showEnd = function () { if (wrapPending()) { wrapOpen(true); return; } const was
     }
     const ks = document.querySelector('#title .keys'); if (ks) { const d = document.createElement('div'); d.innerHTML = '🎥 <span class="desk"><kbd>V</kbd> 또는 </span>🎥 버튼: 3D ↔ 2.5D(위에서 보기) ↔ 내 눈으로 보기'; ks.insertBefore(d, ks.lastElementChild); }
     const hp = document.querySelector('#help .panel #helpClose');
-    if (hp) { const q = document.createElement('p'); q.innerHTML = '⌨️ <b>Space</b> 점프 · <b>Shift</b> 달리기 · <b>V</b> 보는 방법(3D → 2.5D 위에서 보기 → 내 눈으로 보기) · 말 걸기는 <b>E</b> · 화면이 어지러우면 <b>V</b> 를 눌러 <b>2.5D</b> 로 바꿔 보세요 · <b>M</b> 효과음·음악 · <b>G</b> 화질 바꾸기. 두 번 틀리면 정답이 살짝 반짝여요.'; hp.parentElement.insertBefore(q, hp); }
+    if (hp) { const q = document.createElement('p'); q.innerHTML = isTouch ? '👆 왼쪽 화면을 밀면 <b>걷기</b>, 오른쪽 화면을 밀면 <b>둘러보기</b>예요. 화면이 어지러우면 🎥 단추로 <b>위에서 보기</b>를 골라요. 두 번 틀리면 정답이 살짝 반짝여요.' : '⌨️ <b>Space</b> 점프 · <b>Shift</b> 달리기 · <b>V</b> 보는 방법(3D → 2.5D 위에서 보기 → 내 눈으로 보기) · 말 걸기는 <b>E</b> · 화면이 어지러우면 <b>V</b> 를 눌러 <b>2.5D</b> 로 바꿔 보세요 · <b>M</b> 효과음·음악 · <b>G</b> 화질 바꾸기. 두 번 틀리면 정답이 살짝 반짝여요.'; hp.parentElement.insertBefore(q, hp); }
   } catch (e) {}
 })();
 // ---------- 포탈: 단원을 끝내면 교문에 다음 단원으로 가는 문이 열려요 (새로 고침 없이 걸어서 넘어가요) ----------

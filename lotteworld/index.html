@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap">
-<link rel="stylesheet" href="../style.css?v=1227">
+<link rel="stylesheet" href="../style.css?v=1228">
 <style>
 #writer .grid label.wide{grid-column:1/-1}#writer select{max-width:100%;font-size:16px}
 #dlgEn{font-size:clamp(19px,2.5vw,25px);line-height:1.45}
@@ -121,8 +121,7 @@
       <label><input type="checkbox" id="chk2"> 길을 잃거나 다쳤을 때 누구에게 말할지 알고 있어요.</label>
       <label><input type="checkbox" id="chk3"> 내가 고른 약속을 꼭 지킬 거예요.</label>
     </div>
-    <button class="big ghost" id="wRead">🔊 소리 내어 듣기</button>
-    <button class="big" id="wDone">약속 완성!</button>
+    <div class="wFoot"><button class="big ghost" id="wRead">🔊 소리 내어 듣기</button><button class="big" id="wDone">약속 완성!</button></div>
   </div>
 </div>
 
@@ -152,7 +151,7 @@
 <script>
   // 글꼴을 먼저 불러온 뒤 3D 글자를 그려요
   (function () {
-    var go = function () { var s = document.createElement('script'); s.src = 'game.js?v=1226'; document.body.appendChild(s); };
+    var go = function () { var s = document.createElement('script'); s.src = 'game.js?v=1228'; document.body.appendChild(s); };
     var done = false, t;
     var once = function () { if (done) return; done = true; clearTimeout(t); go(); };
     if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Jua'), document.fonts.load('700 40px "Gowun Batang"', '가Aa')]).then(once, once); else once();

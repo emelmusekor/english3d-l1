@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Jua&display=swap">
-<link rel="stylesheet" href="../style.css?v=1227">
+<link rel="stylesheet" href="../style.css?v=1228">
 </head>
 <body class="game">
 <canvas id="c"></canvas>
@@ -105,8 +105,7 @@
       <label><input type="checkbox" id="chk2"> 음식을 주문하고 맛을 표현하는 문장을 바르게 썼나요?</label>
       <label><input type="checkbox" id="chk3"> 문장 부호(. , ?)를 바르게 사용했나요?</label>
     </div>
-    <button class="big ghost" id="wRead">🔊 소리 내어 듣기</button>
-    <button class="big" id="wDone">완성!</button>
+    <div class="wFoot"><button class="big ghost" id="wRead">🔊 소리 내어 듣기</button><button class="big" id="wDone">완성!</button></div>
   </div>
 </div>
 
@@ -136,7 +135,7 @@
 <script>
   // 글꼴을 먼저 불러온 뒤 3D 글자를 그려요
   (function () {
-    var go = function () { var s = document.createElement('script'); s.src = 'game.js?v=1226'; document.body.appendChild(s); };
+    var go = function () { var s = document.createElement('script'); s.src = 'game.js?v=1228'; document.body.appendChild(s); };
     var done = false, t;
     var once = function () { if (done) return; done = true; clearTimeout(t); go(); };
     if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('40px Jua'), document.fonts.load('700 40px "Gowun Batang"', '가Aa')]).then(once, once); else once();

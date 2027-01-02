@@ -700,3 +700,48 @@ body.game #title .avatarPick img{background:rgba(255,255,255,.08);border-radius:
 body.game #netOpen.net-pill{min-height:40px}
 body.game #title #btnResetLesson{flex:0 0 auto!important;min-height:40px;padding:8px 18px!important;margin:8px auto 0!important}
 body.game #mpPanel .mpX{min-height:40px}
+/* 처음 하는 사람도 바로 걸을 수 있게: 안내 카드 위를 밀어도 걷고, 손가락 자리 표시는 작은 지도와 떨어뜨려요 */
+body.touch #coach{pointer-events:none}
+body.touch #coachX{pointer-events:auto}
+@media (min-width:641px){#coachJoy{left:min(208px,calc(40vw - 98px))}}
+/* 이야기하는 동안에는 길 안내를 잠깐 치워서 친구 얼굴과 말이 잘 보이게 */
+body.game #hl,body.game #mini{transition:opacity .2s}
+body.game:has(#dlg.show) #nav,body.game:has(#dlg.show) #hl,body.game:has(#dlg.show) #mini,body.game:has(#dlg.show) #jumpBtn{opacity:0}
+body.game #banner span,body.game #toast{text-wrap:balance}
+/* 가운데 글 상자는 화면 절반 너비에서 일찍 줄을 바꾸지 않아요 */
+body.game #sentBar,body.game #banner,body.game #toast{width:max-content}
+body.game #banner{max-width:min(92vw,680px)}
+/* 이야기하는 동안 칭찬은 얼굴 위쪽에 */
+@media (min-width:901px){body.game:has(#dlg.show) #praise{top:72px}}
+@media (max-width:900px){body.game:has(#dlg.show) #praise{top:calc(var(--hudB,144px) + 2px)}}
+@media (min-width:901px) and (max-width:1159px){body.game:has(#dlg.show) #toast{top:calc(var(--hudB,130px) + 10px)}}
+@media (min-width:1160px){body.game:has(#dlg.show) #toast{top:16px}}
+/* 글쓰기 창: 점검 글은 네모 칸 바로 옆에, 단추는 늘 보이게. 알림은 창 위에 */
+body.game #toast{z-index:46}
+#writer .check label{flex-direction:row;align-items:center;gap:10px;min-height:32px;cursor:pointer}
+#writer .check input{flex:none;width:22px;height:22px;margin:0;padding:0;accent-color:#e8c26a}
+#writer .wFoot{position:sticky;bottom:-24px;display:flex;flex-wrap:wrap;gap:10px;margin:10px -26px -24px;padding:12px 26px 18px;background:#12162f;border-top:1px solid var(--line);border-radius:0 0 21px 21px}
+#writer .wFoot .big{margin:0}
+@media (max-width:640px){#writer .wFoot{bottom:-18px;margin:10px -18px -18px;padding:10px 18px 14px}#writer .wFoot .big{flex:1 1 auto;padding:12px 16px;font-size:18px}}
+/* 끝 화면·첫 화면의 보석·배지 글씨가 어두운 바탕에서 잘 보이게 */
+body.game .funMedals .fg,body.game .feLast,body.game .funShelf .fsT,body.game .funShelf .fsHow{color:var(--cream2)}
+body.game .feLast b,body.game .funShelf .fsT b,body.game .funShelf .fsHow b{color:var(--gold2)}
+body.game .feLast span b{color:#8ce99a}
+/* 알림은 할 일 칸·문장 칸을 덮지 않는 자리에, 단계 완료 글자는 아래 카드와 겹치지 않게 */
+.funNote,.funNote span{word-break:keep-all;text-wrap:pretty}
+@media (max-width:900px){body.game #toast{top:calc(var(--hudB,144px) + 50px)}body.game:has(#dlg.show) #toast{top:calc(var(--hudB,144px) + 8px)}}
+@media (max-width:900px){body.game:has(#sentBar[style*="flex"]):not(:has(#dlg.show)) #toast{top:calc(var(--hudB,144px) + 164px)}}
+@media (min-width:901px) and (max-width:1159px){body.game:has(#sentBar[style*="flex"]):not(:has(#dlg.show)) #toast{top:calc(var(--hudB,130px) + 128px)}}
+@media (min-width:1160px){body.game:has(#sentBar[style*="flex"]):not(:has(#dlg.show)) #toast{top:184px}}
+@media (max-width:640px){body.game #banner{padding:14px 18px 12px}body.game #banner b{font-size:22px}body.game #banner span{font-size:14px}body.game #coach{bottom:188px}}
+/* 도움말 닫기는 아래에 늘 보이게 */
+#help .panel>#helpClose{position:sticky;bottom:10px;display:block;width:100%;margin:12px 0 0;z-index:1}
+body.game #help .panel>#helpClose{box-shadow:0 0 0 14px #101430}
+body.game #end .msGain{color:var(--cream)}
+body.game .big{word-break:keep-all;text-wrap:balance}
+/* 대화 중에는 뒤의 '말 걸기' 단추가 비치지 않게 */
+body.game:has(#dlg.show) #actBtn{opacity:0}
+.cardPrev b[style]{color:#a63c00!important}
+/* 단계 완료 글자가 떠 있는 동안 왼쪽 목록을 잠깐 치우고, 옆쪽 화살표는 목록 아래에 */
+body.game:has(#banner.show) #hl{opacity:0}
+@media (min-width:641px){body.game .edge{top:64%}}
