@@ -695,7 +695,7 @@ body.ready #ldBox>div::after{animation:none}
 @keyframes ldGo{from{transform:translateX(-100%)}to{transform:translateX(340%)}}
 @media (prefers-reduced-motion:reduce){#ldBox>div::after{display:none}}
 body.ready #ldBox{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
-body.game #title .avatarPick img{background:rgba(255,255,255,.08);border-radius:50%}
+body.game #title .avatarPick img{background:url(faces.webp) var(--fx,0%) 0/600% 100% no-repeat,rgba(255,255,255,.08);border-radius:50%}
 /* 누르기 쉬운 크기 */
 body.game #netOpen.net-pill{min-height:40px}
 body.game #title #btnResetLesson{flex:0 0 auto!important;min-height:40px;padding:8px 18px!important;margin:8px auto 0!important}
@@ -745,3 +745,6 @@ body.game:has(#dlg.show) #actBtn{opacity:0}
 /* 단계 완료 글자가 떠 있는 동안 왼쪽 목록을 잠깐 치우고, 옆쪽 화살표는 목록 아래에 */
 body.game:has(#banner.show) #hl{opacity:0}
 @media (min-width:641px){body.game .edge{top:64%}}
+
+/* 얼굴 그림(faces.webp, Nara·Hajun·Olivia·Kai·Rani·Joel 차례): 3D로 얼굴을 찍기 전에도 바로 보이게 바탕에 깐다 */
+.avatarPick button[data-k="Hajun"]{--fx:20%}.avatarPick button[data-k="Olivia"]{--fx:40%}.avatarPick button[data-k="Kai"]{--fx:60%}.avatarPick button[data-k="Rani"]{--fx:80%}.avatarPick button[data-k="Joel"]{--fx:100%}
